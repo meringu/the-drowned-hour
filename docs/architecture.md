@@ -56,6 +56,9 @@ from another version starts afresh. A save from a newer game than this copy of t
 `build.rs` lists every picture and sound named in the code or a map, and the title screen loads them all. After one visit the game plays
 offline: `web/sw.js` keeps each file it fetches and uses the kept one only without a network.
 
+A save belongs to the address it was made at. When the site's address changes, the old one only redirects, so `web/sw.js` (kept by the browser from an
+earlier visit) takes the save along to the new address, and `index.html` puts it in place unless there is one already.
+
 The site is served from a folder (`/the-drowned-hour/`), so no path in the page starts with `/`.
 
 ## Testing

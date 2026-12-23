@@ -9,6 +9,17 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
+    <script>
+        // a save brought along from the game's old address (sw.js), unless there is already one here
+        if (location.hash.startsWith("#save=")) {
+            try {
+                const save = decodeURIComponent(location.hash.slice(6));
+                JSON.parse(save);
+                if (!localStorage.getItem("the-drowned-hour/slot0")) localStorage.setItem("the-drowned-hour/slot0", save);
+            } catch { }
+            history.replaceState(null, "", location.pathname);
+        }
+    </script>
     <style>
         html,
         body {

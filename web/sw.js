@@ -4,6 +4,18 @@
 // save was made with.
 const CACHE = "the-drowned-hour";
 
+// The game's own address. Its older one (meringu.github.io/the-drowned-hour/) redirects here once this is set as the site's domain. The save
+// belongs to the older address, so a page load that is sent on takes it along, and index.html puts it in place.
+const HOME = "https://the-drowned-hour.henare.dev/";
+const moved = () =>
+  new Response(
+    `<!doctype html><meta charset="utf-8"><title>The Drowned Hour</title><script>
+      const save = localStorage.getItem("the-drowned-hour/slot0");
+      location.replace("${HOME}" + (save ? "#save=" + encodeURIComponent(save) : ""));
+    </script>`,
+    { headers: { "Content-Type": "text/html; charset=utf-8" } },
+  );
+
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
@@ -17,7 +29,11 @@ self.addEventListener("fetch", (event) => {
       const cache = await caches.open(CACHE);
       try {
         // (by URL: a page load's own request can't be given options)
-        const response = await fetch(request.url, { cache: "no-cache" });
+        const page = request.mode === "navigate";
+        const response = await fetch(request.url, { cache: "no-cache", redirect: page ? "manual" : "follow" });
+        if (page && response.type === "opaqueredirect" && !HOME.startsWith(self.location.origin)) {
+          return moved();
+        }
         if (response.ok) {
           await cache.put(request, response.clone());
         }
