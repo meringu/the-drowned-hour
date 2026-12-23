@@ -2,14 +2,6 @@
  "style": "Simple low-resolution pixel art at the scale of a 16x32 character: few pixels, clean flat colour areas with one shade step, 1px dark outline, 1920s English village interior furniture, seen from the front and slightly above. Plain transparent background: no floor, no wall, no shadow.",
  "wall": "Simple low-resolution pixel art: few pixels, clean flat colours with one shade step, 1px dark outline, seen straight from the front, flat against a wall. Plain transparent background, no wall around it.",
  "items": {
-  "telegraph": [
-   48,
-   32,
-   "a wooden desk with a brass telegraph key, a paper tape machine under a glass dome and a green shaded lamp",
-   {
-    "seed": 5
-   }
-  ],
   "post_counter": [
    64,
    32,
@@ -36,14 +28,6 @@
     "seed": 5
    }
   ],
-  "police_desk": [
-   48,
-   32,
-   "a heavy wooden desk with a big open ledger book, an inkwell and a black candlestick telephone",
-   {
-    "seed": 5
-   }
-  ],
   "clockwork": [
    64,
    64,
@@ -62,47 +46,10 @@
     "seed": 5
    }
   ],
-  "stepladder": [
-   32,
-   48,
-   "a tall wooden stepladder",
-   {
-    "view": "side",
-    "seed": 5
-   }
-  ],
   "clocks": [
    48,
    32,
    "three different old wall clocks hanging side by side",
-   {
-    "view": "side",
-    "style": "wall",
-    "seed": 5
-   }
-  ],
-  "doctor_desk": [
-   48,
-   32,
-   "a dark wooden writing desk with papers, a stethoscope, a letter rack and a brass lamp",
-   {
-    "seed": 5
-   }
-  ],
-  "medicine_cabinet": [
-   32,
-   48,
-   "a tall glass fronted cabinet full of small brown and green medicine bottles",
-   {
-    "view": "side",
-    "style": "wall",
-    "seed": 5
-   }
-  ],
-  "coat_wet": [
-   32,
-   48,
-   "a long black wet overcoat hanging on a wooden coat hook board, dripping",
    {
     "view": "side",
     "style": "wall",
@@ -133,14 +80,6 @@
     "seed": 5
    }
   ],
-  "armchair": [
-   32,
-   32,
-   "a worn green armchair",
-   {
-    "seed": 5
-   }
-  ],
   "safe": [
    32,
    48,
@@ -154,23 +93,6 @@
    32,
    48,
    "a heavy black iron office safe with its door standing wide open, dark empty shelves inside",
-   {
-    "view": "side",
-    "seed": 5
-   }
-  ],
-  "office_desk": [
-   48,
-   32,
-   "a big mahogany desk with stacks of papers, coins and an ink stand",
-   {
-    "seed": 5
-   }
-  ],
-  "stove": [
-   32,
-   48,
-   "a small black iron pot-bellied stove with a chimney pipe and a red glow",
    {
     "view": "side",
     "seed": 5
@@ -202,15 +124,6 @@
    {
     "view": "side",
     "style": "wall",
-    "seed": 5
-   }
-  ],
-  "stairs_up": [
-   48,
-   48,
-   "a straight wooden house staircase going up, seen from the front, with a red carpet runner and a banister",
-   {
-    "view": "side",
     "seed": 5
    }
   ]

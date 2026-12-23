@@ -17,11 +17,15 @@ impl Story {
         match map {
             "square" => {
                 add(!self.is("along") && !(7..30).contains(&t), "wren");
+                add(self.is("along") || !(7..30).contains(&t), "ladder");
                 add(self.first_hour() && !self.is("asked"), "stranger");
                 add(t < 5, "dobbs_square");
                 add(crossed && t == 5, "stranger_square");
             }
-            "lane" => add(!self.is("along") && (7..30).contains(&t), "wren_lane"),
+            "lane" => {
+                add(!self.is("along") && (7..30).contains(&t), "wren_lane");
+                add(!self.is("along") && (7..30).contains(&t), "ladder");
+            }
             "inn" => {
                 add(true, "nell");
                 add(t < 10, "driver");
@@ -44,10 +48,15 @@ impl Story {
             }
             "office" => {
                 add(self.crake_in(), "crake");
+                add(self.robbed(), "window_broken");
                 add(!self.safe_open(), "safe");
                 add(self.safe_open(), "safe_open");
             }
-            "top" => add(t < 45, "fenn"),
+            "yard" => add(true, if self.gate_down() { "race_gate_down" } else { "race_gate" }),
+            "top" => {
+                add(t < 45, "fenn");
+                add(self.is("fitted"), "winch_handle");
+            }
             "cottage" => {
                 add(t >= 45, "fenn_cottage");
                 add(!self.is("key"), "key");
@@ -89,6 +98,11 @@ impl Story {
     /// Somebody else has been at the safe.
     pub(super) fn robbed(&self) -> bool {
         self.crossed() && !self.is("handle") && self.now >= 14
+    }
+
+    /// The race gate has been dropped.
+    pub(super) fn gate_down(&self) -> bool {
+        self.is("open") && self.now >= 50
     }
 
     pub(super) fn safe_open(&self) -> bool {
@@ -235,11 +249,17 @@ impl Story {
     fn race(&self, map: &str) -> Vec<Step> {
         match map {
             "yard" => vec![
-                line("Something drops with a crash behind the wheel. The race gate is shut, and its rope has been cut."),
+                line("Something drops with a crash, up the race. The gate is shut, and its rope has been cut."),
                 line("On the far bank a black umbrella goes off into the rain. One side of it hangs down."),
                 Step::Learn("race"),
             ],
-            "foot" | "gallery" | "top" => vec![
+            "gallery" | "top" => vec![
+                line("The sound of the water changes. It's coming back up the race."),
+                line("There's one gate on it, down at the mill. Somebody has dropped it, and the water has nowhere to go."),
+                Step::Learn("race"),
+            ],
+            // Fenn has come down to the cottage by now
+            "foot" | "cottage" => vec![
                 line("The sound of the water changes. It's coming back up."),
                 say("Fenn", "Somebody's dropped the race gate, down at the mill! It's got nowhere to go!"),
                 Step::Learn("race"),
@@ -278,6 +298,7 @@ impl Story {
             0 => vec![
                 line("The last bus to Lowmere. It has rained all week, and you're the only one on it."),
                 line("You are the new dam inspector. You'll look at the dam in the morning. Tonight you want a bed."),
+                Step::Set("off"),
                 line("Two minutes past eleven, by the clock in the square."),
                 line("There's a man at the bus stop, under a black umbrella. One of its ribs is broken."),
                 say("Man", "Excuse me. Have you got the time?"),
@@ -292,6 +313,7 @@ impl Story {
                 line("You are on a bus. It's raining. You're dry."),
                 line("It's the last bus to Lowmere, and it's eleven o'clock. You put your hand in your pocket. Quill's watch has stopped."),
                 line("You wind it. It's the only thing you can think of to do."),
+                Step::Set("off"),
                 line("There's nobody at the bus stop."),
                 Step::Learn("again"),
                 Step::Learn("asked"),

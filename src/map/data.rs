@@ -1,5 +1,6 @@
 //! Maps as tools/art/maps.py writes them: pixels from the bottom-left corner, y up.
 
+use bevy::math::{Rect, Vec2};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -110,6 +111,23 @@ pub struct Exit {
     pub door: String,
     /// Where your feet land in `to`.
     pub arrive: Option<[f32; 2]>,
+    /// The ground that is the way out (left, bottom, right, top): the whole width of a road's end, a flight of steps. Feet on
+    /// it go through, a tap on it is a tap on the way out, and there is no ground beyond it.
+    pub zone: [f32; 4],
+    /// Where you stand after coming in by it from the other side: just off the zone.
+    pub back: [f32; 2],
+}
+
+impl Exit {
+    pub fn zone(&self) -> Rect {
+        let [x0, y0, x1, y1] = self.zone;
+        Rect::new(x0, y0, x1, y1)
+    }
+
+    /// Whether these feet are on the way out.
+    pub fn holds(&self, feet: Vec2) -> bool {
+        self.zone().contains(feet)
+    }
 }
 
 /// Something to tap and look at.

@@ -63,6 +63,14 @@ believes his wife will die soon after midnight.**
 | Dam foot | Top of the dam | 3 |
 | Yard and office, dam foot and cottage, dam foot and gallery, surgery and upstairs | | 0 |
 
+How it lies, with north up (`docs/maps/world.png`):
+
+- The square is in the south, and Church Lane runs west from it. The station's front door is on the square and its back door on a path from the lane.
+- The dam is in the north, with the reservoir behind it. Seen from the square it is up the bank walk, or straight up through the allotments.
+- The mill is north-east of the square, and the mill road goes out of the square's east side.
+- Two waters leave the dam. The **river** comes down the overflow at the west end and runs beside the bank walk. The **mill race** comes out of
+  the sluice at the east end and runs down to the mill's wheel. The race gate is just above the wheel.
+
 - The allotments path is behind the water butt in the square. Looking at the butt, or Wren, shows it.
 - The sluice needs two at once: Fenn at the wheel on top, you at the lever in the gallery. **It must be open by 11:40.**
 - The dam goes at 11:58.
@@ -131,7 +139,7 @@ Wren comes along at once if you use her button on her. With her along, she carri
 | What you see | What it means |
 |---|---|
 | A man asks the time in the first hour and is never at the stop again | He isn't repeating |
-| His umbrella has one broken rib. So has the one in the surgery's hall | It was Hale |
+| His umbrella has one broken rib. So has the one in the stand at the surgery | It was Hale |
 | The note was not there at 11:00 and is there at 11:05 | It came from within five minutes' walk, so not from Crake, Fenn or Mrs Sedge |
 | Wet footprints run in from the station's back door | It came from Church Lane |
 | Ivy's tape is stamped 11:00 to 11:06. Tamblin is seen up his ladder. Nell is serving the driver. The mat was swept at eleven | None of them brought it |

@@ -29,7 +29,7 @@ impl Npc {
     }
 }
 
-/// A door, ladder or road's end. `rect` is the building to tap, if it has one.
+/// A door, steps or a road's end. `rect` is the building to tap, if it has one: a tap on the exit's zone counts as well.
 #[derive(Component, Clone)]
 pub struct ExitSpot {
     pub exit: Exit,
@@ -168,7 +168,6 @@ fn door_picture(door: &str) -> &'static str {
         "tower" => "clock_tower",
         "police" => "police_station",
         "office" => "mill",
-        "cottage" => "gauge_hut",
         "gallery" => "gallery_door",
         "steps" => "dam_steps",
         "police_back" => "back_door",
@@ -180,7 +179,7 @@ fn door_picture(door: &str) -> &'static str {
 /// Whether an object is the picture of a thing to look at, which may go by another name.
 fn is_picture_of(object: &str, thing: &str) -> bool {
     match thing {
-        "bus_stop" => object == "bench",
+        "bus_stop" => matches!(object, "bus_stop_sign" | "bench"),
         "tamblin_house" => object == "row_house",
         "sedge_house" => object == "row_house_b",
         "basket" => object == "waste_basket",
@@ -192,6 +191,7 @@ fn is_picture_of(object: &str, thing: &str) -> bool {
         "cabinet" => object == "medicine_cabinet",
         "book" => object == "night_table",
         "bedroom_window" => object == "window",
+        "race_gate" => matches!(object, "race_gate" | "race_gate_down"),
         "safe" => matches!(object, "safe" | "safe_open"),
         "crake_desk" => object == "office_desk",
         _ => object == thing,
@@ -282,6 +282,7 @@ pub fn spawn(
         let named = |n: &str| map.objects.iter().chain(&map.flat).find(|o| o.name == n);
         let rect = named(&e.door)
             .or_else(|| named(door_picture(&e.door)))
+            .or_else(|| named("steps_head").filter(|_| e.door == "steps"))
             .map(|o| Rect::new(o.x, o.y, o.x + o.w, o.y + o.h));
         commands.spawn((
             MapEntity,

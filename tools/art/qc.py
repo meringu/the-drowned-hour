@@ -2,7 +2,9 @@
 
 python3 tools/art/qc.py                           every built texture (make.py ends with this)
 - floating: a line under a sprite, cut off from it by an empty row
-- holes: one to three see-through pixels shut in by a drawing, where the ground would show through
+- holes: see-through pixels shut in by a drawing (all but the ones meant, OPEN), where the ground would show through
+- cut: a side of a drawing that ends without an outline, where its picture was cut off
+- unused: a picture nothing names
 - scale: what people live in, stand under or walk through is taller than they are (HEADROOM)
 
 python3 tools/art/qc.py art/pixellab/town   raw pictures from PixelLab
@@ -82,9 +84,43 @@ def floating_all(tex):
 
 
 PERSON = 26
-HEADROOM = {"inn.png": 56, "post_office": 48, "police_station": 44, "surgery": 60, "row_house": 48, "clock_tower": 90, "gauge_hut": 36,
-            "lamp_post": 36, "back_door": 36, "gallery_door": 36, "cell_door": 40, "bus.png": 40}  # how tall its drawing is at least
+HEADROOM = {"back_door": 36, "gallery_door": 36, "cell_door": 40, "lamp_post": 36, "bus.png": 40, "town/bus_stop": 40}  # how tall its drawing is at least
 SMALLER = {"crate": 16, "barrel": 18, "umbrella_stand": 32}  # and what must stay below a person
+
+
+def cut(tex):
+    """Drawings cut off flat: a long straight side whose pixels aren't an outline."""
+    from palette import NAMED
+    dark = {NAMED[n] for n in ("ink", "shadow", "bark", "pine", "wine", "oak", "slate", "night", "bruise", "moss")}
+    found = []
+    for path, im in pictures(tex):
+        if any(o in path for o in OPEN + ("window", "rug", "wheel_", "dam_", "plot", "clock/", "hedge", "gauge", "rib", "mat", "pipes")):
+            continue
+        a = im.getchannel("A")
+        x0, y0, x1, y1 = a.getbbox()
+        for side, line in {"left": [(x0, y) for y in range(y0, y1)], "right": [(x1 - 1, y) for y in range(y0, y1)],
+                           "top": [(x, y0) for x in range(x0, x1)]}.items():
+            pale = sum(1 for p in line if a.getpixel(p) and im.getpixel(p)[:3] not in dark)
+            if len(line) >= 12 and pale > 0.25 * len(line):
+                found.append(f"{path}: cut off on the {side}")
+    return found
+
+
+def unused(tex):
+    """Pictures no map, script or line of the game names."""
+    import glob, re
+    root = os.path.join(tex, "..", "..")
+    named = "".join(open(f).read() for f in glob.glob(f"{root}/src/**/*.rs", recursive=True) + glob.glob(f"{root}/assets/maps/*.json")
+                    + glob.glob(f"{root}/tools/art/*.py"))
+    return [f"{path}: nothing uses it" for path, _ in pictures(tex)
+            if not any(o in path for o in ("tiles", "ui", "characters")) and not re.search(r"\b" + re.escape(os.path.basename(path)[:-4].rstrip("0123456789")), named)]
+
+
+def pictures(tex):
+    for root, _, files in os.walk(tex):
+        for f in sorted(files):
+            if f.endswith(".png"):
+                yield os.path.relpath(os.path.join(root, f), tex), Image.open(os.path.join(root, f)).convert("RGBA")
 
 
 def scale(tex):
@@ -102,7 +138,9 @@ def scale(tex):
     return found
 
 
-OPEN = ("tiles", "ui", "scenes", "reeds", "fence", "_walk", "race_gate", "stepladder", "clocks", "key_hook", "crack", "prints", "bench", "clockwork", "pendulum")
+GAPS = ("key_hook", "bench", "stepladder", "ladder", "kegs", "lever", "night_table", "sickbed", "stove", "handcart", "pump", "winch",
+        "stranger_")  # rungs, handles, rails and legs, with the ground showing between them
+OPEN = ("tiles", "ui", "scenes", "hedge", "reeds", "_walk", "race_gate", "clocks", "crack", "prints", "clockwork", "pendulum")  # drawings in pieces
 
 
 def holes(im, most):
@@ -133,16 +171,16 @@ def holes_all(tex):
     for root, _, files in os.walk(tex):
         for f in sorted(files):
             path = os.path.relpath(os.path.join(root, f), tex)
-            if f.endswith(".png") and not any(o in path for o in OPEN):
+            if f.endswith(".png") and not any(o in path for o in OPEN + GAPS):
                 im = Image.open(os.path.join(tex, path)).convert("RGBA")
-                if im.width <= 200 and holes(im, 3):
-                    found.append(f"{path}: pin holes")
+                if im.width <= 200 and holes(im, 400):
+                    found.append(f"{path}: a hole")
     return found
 
 
 def main():
     """Every check of the built textures; exits with the problems if there are any."""
-    found = [p for check_all in (holes_all, scale, floating_all) for p in check_all(TEX)]
+    found = [p for check_all in (holes_all, scale, floating_all, cut, unused) for p in check_all(TEX)]
     if found:
         raise SystemExit("\n".join(found))
     print("qc: ok")

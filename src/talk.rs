@@ -88,6 +88,11 @@ impl Talk {
         })
     }
 
+    /// Whatever is being said is over.
+    pub fn shut(&mut self) {
+        *self = Talk::default();
+    }
+
     /// The middle of the nth answer's button.
     pub fn choice_at(&self, i: usize) -> Vec2 {
         match &self.shown {

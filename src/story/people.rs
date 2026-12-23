@@ -71,11 +71,13 @@ impl Story {
 
     fn greeting(&self, who: &str) -> Vec<Step> {
         match who {
+            "wren" if self.map == "lane" => vec![say("Wren", "Mind the puddles. I'm not done with the lamps yet.")],
             "wren" => vec![say("Wren", "Mind the puddle. The inn's that one, with the lights on.")],
             "nell" => vec![say("Nell", "You'll be the dam inspector! Look at you, you're soaked. Sit down, love.")],
             "driver" => vec![say("Driver", "If it's about the bus, there isn't another one.")],
             "crake" if self.crake_in() => vec![say("Crake", "We're shut. Who let you in?")],
             "crake" => vec![say("Crake", "Crake. I own the mill. Do you play cards?")],
+            "ivy" if self.map == "inn" => vec![say("Ivy", "I'm at my supper. The post office is open again at twenty to twelve.")],
             "ivy" => vec![say("Ivy", "Yes? Stamps, or a wire?")],
             "dobbs" if self.noted() => vec![say("Dobbs", "Stop there. You'd be a stranger, wouldn't you?")],
             "dobbs" => vec![say("Dobbs", "Constable Dobbs. Is it a crime, or have you lost something?")],
@@ -167,7 +169,16 @@ impl Story {
                         &["bill"],
                     ),
                 ),
-                Ask("crake", "What's Mr Crake like?", true, vec![say("Nell", "He loses at cards and says he let them win. He'll be in at twenty past.")]),
+                Ask("crake", "What's Mr Crake like?", true, vec![say(
+                    "Nell",
+                    if self.present("inn", "crake_inn") {
+                        "He loses at cards and says he let them win. There he sits."
+                    } else if self.now < 21 {
+                        "He loses at cards and says he let them win. He'll be in at twenty past."
+                    } else {
+                        "He loses at cards and says he let them win. He's late tonight. He's never late."
+                    },
+                )]),
                 Ask("break", "The dam is going to break.", true, vec![say("Nell", "Then you'd better have something hot first.")]),
             ],
             "driver" => vec![
@@ -190,7 +201,10 @@ impl Story {
                     "handle",
                     "Where's the sluice handle?",
                     self.has("sluice"),
-                    vec![say("Crake", "Away being mended. These things take time."), line("He looks at the safe, and then as if he hadn't.")],
+                    vec![
+                        say("Crake", "Away being mended. These things take time."),
+                        line(if self.crake_in() { "He looks at the safe, and then as if he hadn't." } else { "He plays a card without looking at it. It's the wrong one." }),
+                    ],
                 ),
                 Ask("dam", "The dam breaks at midnight.", true, vec![say("Crake", "It's stood for fifty years. You've been listening to Fenn.")]),
                 Ask("safe", "What's in the safe?", self.crake_in(), vec![say("Crake", "Money. What did you think, cheese?")]),
@@ -263,7 +277,17 @@ impl Story {
                     "Has anyone gone by?",
                     true,
                     if crossed && self.now >= 29 && !self.beaten() {
-                        learn(vec![say("Mrs Sedge", "Dr Hale, just now, from the dam. He said good evening. He always does.")], &["passed"])
+                        learn(
+                            vec![say(
+                                "Mrs Sedge",
+                                if self.now < 33 {
+                                    "Dr Hale, just now, from the dam. He said good evening. He always does."
+                                } else {
+                                    "Dr Hale, about half past, from the dam. He said good evening. He always does."
+                                },
+                            )],
+                            &["passed"],
+                        )
                     } else {
                         vec![say("Mrs Sedge", "Not a soul. Who'd be out in this?")]
                     },
@@ -274,7 +298,17 @@ impl Story {
                     "crack",
                     "Is the dam sound?",
                     true,
-                    vec![say("Fenn", "No. There's a crack, down in the gallery. I've told Mr Crake three times. He's paid to see to it."), say("Fenn", "The key's in my cottage, if you want to look.")],
+                    vec![
+                        say("Fenn", "No. There's a crack, down in the gallery. I've told Mr Crake three times. He's paid to see to it."),
+                        say(
+                            "Fenn",
+                            match (self.is("key"), self.map.as_str()) {
+                                (true, _) => "You've got the key. Go and look at it.",
+                                (_, "cottage") => "The key's on that hook, if you want to look.",
+                                _ => "The key's in my cottage, if you want to look.",
+                            },
+                        ),
+                    ],
                 ),
                 Ask(
                     "sluice",
@@ -283,7 +317,14 @@ impl Story {
                     learn(
                         vec![
                             say("Fenn", "Through the sluice, yes. If it was open by twenty to twelve she'd hold."),
-                            say("Fenn", "It takes two. One turns this wheel, and one pulls the lever in the gallery. But the wheel's no good without its handle."),
+                            say(
+                                "Fenn",
+                                if self.map == "top" {
+                                    "It takes two. One turns this wheel, and one pulls the lever in the gallery. But the wheel's no good without its handle."
+                                } else {
+                                    "It takes two. One turns the wheel on top, and one pulls the lever in the gallery. But the wheel's no good without its handle."
+                                },
+                            ),
                         ],
                         &["sluice"],
                     ),
@@ -317,9 +358,9 @@ impl Story {
                     "splash",
                     "Did you hear a splash?",
                     self.robbed() && self.now >= 22,
-                    learn(vec![say("Fenn", "Over at the far end, about twenty past. I took it for a fish. It wasn't a fish, was it?")], &["splash"]),
+                    learn(vec![say("Fenn", "Over at the far end of the dam, about twenty past. I took it for a fish. It wasn't a fish, was it?")], &["splash"]),
                 ),
-                Ask("give", "Here's the handle.", self.is("handle") && !self.is("fitted"), self.fit("You")),
+                Ask("give", "Here's the handle.", self.map == "top" && self.is("handle") && !self.is("fitted"), self.fit("You")),
             ],
             "doctor" => vec![
                 Ask(
@@ -334,7 +375,7 @@ impl Story {
                         &["ill"],
                     ),
                 ),
-                Ask("read", "Is that a book you've got there?", true, learn(vec![say("Dr Hale", "The Salt Road. I'm reading it to her. She marries the ferryman, in the end.")], &["ending"])),
+                Ask("read", "Do you read to her?", true, learn(vec![say("Dr Hale", "The Salt Road. I'm reading it to her. She marries the ferryman, in the end.")], &["ending"])),
                 Ask("out", "Have you been out tonight?", true, learn(vec![say("Dr Hale", "No. I've been with her since ten o'clock.")], &["denies"])),
                 Ask(
                     "time",
@@ -401,7 +442,7 @@ impl Story {
         out
     }
 
-    fn reply(&self, who: &str, id: &str) -> Vec<Step> {
+    pub(super) fn reply(&self, who: &str, id: &str) -> Vec<Step> {
         match (who, id) {
             ("wren", "button") if !self.is("trust") => vec![
                 line("\"In your left pocket,\" you say, \"there's a brass button off your dad's coat.\""),
@@ -411,8 +452,18 @@ impl Story {
                 Step::Set("trust"),
             ],
             ("wren", _) if !self.is("trust") => vec![say("Wren", "Why are you telling me? I don't know you.")],
-            ("wren", "crossing" | "asked") => vec![say("Wren", "A black umbrella? That's half the town. A broken one, though. Somebody will have it drying in their hall.")],
-            ("wren", "prints" | "note" | "swept") => learn(vec![say("Wren", "The back door? That's on Church Lane. There's only Mr Tamblin, Mrs Sedge and the doctor down there.")], &["backs"]),
+            ("wren", "crossing" | "asked") => vec![say("Wren", "A black umbrella? That's half the town. A broken one, though. Somebody will have it drying by their door.")],
+            ("wren", "prints" | "note" | "swept") => learn(
+                vec![say(
+                    "Wren",
+                    if self.map == "lane" {
+                        "The back door? You get to it from this lane. There's only Mr Tamblin, Mrs Sedge and the doctor on it."
+                    } else {
+                        "The back door? That's on Church Lane. There's only Mr Tamblin, Mrs Sedge and the doctor down there."
+                    },
+                )],
+                &["backs"],
+            ),
             ("wren", "empty" | "race" | "opened") => vec![say("Wren", "But everybody does the same thing every time. You said so. So who doesn't?")],
             ("wren", "rib" | "passed" | "coat" | "watch") => vec![say("Wren", "Dr Hale? He set my arm when I was six. You'd better be sure.")],
             ("wren", "wire" | "letter") => vec![say("Wren", "Does he know? Has anybody told him?")],
@@ -434,6 +485,7 @@ impl Story {
             ("sedge", "again" | "two" | "asked") => vec![line("She takes hold of your sleeve."), say("Mrs Sedge", "Then you've got your watch going. Whoever winds it knows. That's what the sexton said.")],
             ("sedge", _) => vec![say("Mrs Sedge", "I couldn't tell you, dear.")],
             ("ivy", "wire") => vec![say("Ivy", "How do you know what... That's private. It goes out at seven.")],
+            ("ivy", _) if self.map == "inn" => vec![say("Ivy", "Not over my supper, thank you.")],
             ("ivy", _) => vec![say("Ivy", "Is that a wire? It's a penny a word.")],
             ("nell", _) => vec![say("Nell", "I wouldn't know about that, love. Ask me about people.")],
             ("driver", _) => vec![say("Driver", "I just do the driving.")],

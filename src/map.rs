@@ -116,6 +116,9 @@ fn go_to(
     save.write(SaveNow);
 }
 
+/// In front of the map and the rain (`rain.rs`), behind the interface.
+const FRAME_Z: f32 = 497.0;
+
 /// Walls just outside the map so you can't walk off it.
 fn edges(commands: &mut Commands, size: Vec2) {
     let (w, h, t) = (size.x / 2.0, size.y / 2.0, 8.0);
@@ -131,6 +134,16 @@ fn edges(commands: &mut Commands, size: Vec2) {
             RigidBody::Fixed,
             Collider::cuboid(hx, hy),
         ));
+    }
+    // where the map is smaller than the screen: treetops and rain stop at its edge
+    let far = 2000.0;
+    for (x, y, sx, sy) in [
+        (w, -far / 2.0, size.x + far * 2.0, far),
+        (w, size.y + far / 2.0, size.x + far * 2.0, far),
+        (-far / 2.0, h, far, size.y),
+        (size.x + far / 2.0, h, far, size.y),
+    ] {
+        commands.spawn((MapEntity, Sprite::from_color(crate::screen::INK, Vec2::new(sx, sy)), Transform::from_xyz(x, y, FRAME_Z)));
     }
 }
 
@@ -244,8 +257,7 @@ mod tests {
                 let at = crate::player::restore_feet(loaded.story.position, &loaded.story.map, &nav);
                 assert!(nav.walkable(nav.cell_at(at)), "{name}: saved at {feet}, loads into a wall at {at}");
                 for e in &map.exits {
-                    let d = Vec2::new(e.x, e.y).distance(at);
-                    assert!(d > crate::interact::EXIT_RADIUS, "{name}: saved at {feet}, loads on the door {}", e.door);
+                    assert!(!e.holds(at), "{name}: saved at {feet}, loads on the door {}", e.door);
                 }
             }
         }
@@ -271,13 +283,46 @@ mod tests {
                 // and arriving doesn't put you straight back on the way out
                 for back in to.exits.iter().filter(|e| e.door == exit.door) {
                     assert!(
-                        arrive.distance(Vec2::new(back.x, back.y)) > crate::interact::EXIT_RADIUS + 4.0,
+                        !back.zone().inflate(crate::interact::DOOR_KEEP).contains(arrive),
                         "{name} -> {}: arrives on the exit back",
                         exit.to
                     );
                 }
             }
         }
+    }
+
+    /// There is no ground beyond a way out: nowhere you could walk to only by crossing one, and stand there with nothing
+    /// happening. And each can be stepped on.
+    #[test]
+    fn no_ground_lies_beyond_a_way_out() {
+        let mut wrong = vec![];
+        for name in MAP_NAMES {
+            let map = get(name);
+            let mut nav = NavGrid::for_size(Vec2::new(map.width, map.height));
+            objects::block(map, &mut nav, &|_| false);
+            let flood = |nav: &NavGrid| {
+                let mut seen = std::collections::HashSet::new();
+                let mut open = vec![nav.cell_at(Vec2::from_array(map.spawn))];
+                while let Some(c) = open.pop() {
+                    if nav.walkable(c) && seen.insert(c) {
+                        open.extend([IVec2::X, IVec2::NEG_X, IVec2::Y, IVec2::NEG_Y].map(|d| c + d));
+                    }
+                }
+                seen
+            };
+            let zones: Vec<Rect> = map.exits.iter().map(|e| e.zone()).collect();
+            let (all, this_side) = (flood(&nav), flood(&nav.avoiding(&zones, 0.0, Vec2::splat(-99.0))));
+            for c in all.difference(&this_side).map(|c| nav.centre(*c)).filter(|p| !map.exits.iter().any(|e| e.holds(*p))) {
+                wrong.push(format!("{name}: {c} is past a way out"));
+            }
+            for e in &map.exits {
+                if !all.iter().any(|c| e.holds(nav.centre(*c))) {
+                    wrong.push(format!("{name}: nobody can step on {}", e.door));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     #[test]
@@ -289,7 +334,7 @@ mod tests {
             let spots = map
                 .people
                 .iter()
-                .chain(&map.extras)
+                .chain(map.extras.iter().filter(|p| !Story::overlay(&p.name)))  // the rest are looked at from their own spots
                 .map(|p| (p.name.clone(), Vec2::new(p.x, p.y)))
                 .chain(map.things.iter().map(|t| (t.name.clone(), Vec2::new(t.x, t.y))))
                 .chain(map.exits.iter().map(|e| (e.door.clone(), Vec2::new(e.x, e.y))));
@@ -308,7 +353,7 @@ mod tests {
         let map = get("lane");
         let nav = grid(map);
         let road_y = map.height - 12.0 * TILE - 8.0; // the street's middle in game coordinates
-        let mut at = Vec2::new(40.0, road_y);
+        let mut at = Vec2::new(120.0, road_y);
         for p in nav.route(at, Vec2::new(560.0, road_y)) {
             assert!((p.y - road_y).abs() <= TILE, "the route leaves the street at {p}");
             at = p;

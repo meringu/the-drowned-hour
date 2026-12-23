@@ -5,7 +5,7 @@
 use crate::Mode;
 use crate::follow::Follower;
 use crate::keys::{Keys, Using};
-use crate::map::{CurrentMap, ExitSpot, Npc, ThingSpot, face_towards};
+use crate::map::{ExitSpot, Npc, ThingSpot, face_towards};
 use crate::nav::NavGrid;
 use crate::player::{FEET, Player, PointerInput, Route};
 use crate::screen::GameCamera;
@@ -18,12 +18,10 @@ use bevy::{ecs::system::SystemParam, prelude::*};
 pub const REACH: f32 = 30.0;
 /// How close a tap on someone or something walks you (well inside `REACH`).
 pub const NEAR: f32 = 22.0;
-/// Stepping this close to a door goes through it.
-pub const EXIT_RADIUS: f32 = 9.0;
 /// A tap this far outside a picture still counts as on it.
 const FINGER: f32 = 4.0;
-/// Walks keep this far from doors they aren't going through.
-pub const DOOR_KEEP: f32 = EXIT_RADIUS + 2.0;
+/// Walks keep this far from ways out they aren't going by.
+pub const DOOR_KEEP: f32 = 3.0;
 /// Facing something makes up for it being this much further away than something else in reach.
 const FACED: f32 = 12.0;
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -52,12 +50,12 @@ pub struct Targets<'w, 's> {
 }
 
 impl Targets<'_, '_> {
-    /// Where the doors are, but for the one being walked to.
-    pub fn doors_but(&self, goal: Option<Goal>) -> Vec<Vec2> {
+    /// Where the ways out are, but for the one being walked to.
+    pub fn doors_but(&self, goal: Option<Goal>) -> Vec<Rect> {
         self.exits
             .iter()
             .filter(|(e, _)| goal.is_none_or(|g| g.aim != Aim::Exit(*e)))
-            .map(|(_, x)| Vec2::new(x.exit.x, x.exit.y))
+            .map(|(_, x)| x.exit.zone())
             .collect()
     }
 
@@ -112,7 +110,7 @@ impl Targets<'_, '_> {
         }
         for (e, x) in &self.exits {
             let spot = Vec2::new(x.exit.x, x.exit.y);
-            if spot.distance(p) <= 16.0 || x.rect.is_some_and(|r| r.inflate(FINGER).contains(p)) {
+            if x.exit.zone().inflate(FINGER).contains(p) || spot.distance(p) <= 16.0 || x.rect.is_some_and(|r| r.inflate(FINGER).contains(p)) {
                 return Some(Goal { aim: Aim::Exit(e), at: spot });
             }
         }
@@ -255,7 +253,9 @@ fn arrive(
     }
     let feet = transform.translation.truncate() + FEET;
     // a door you stand on is step_on's to open, and it needs the goal to know it was tapped
-    if matches!(goal.aim, Aim::Exit(_)) && feet.distance(goal.at) <= EXIT_RADIUS {
+    if let Aim::Exit(e) = goal.aim
+        && exits.get(e).is_ok_and(|x| x.exit.holds(feet))
+    {
         return;
     }
     route.goal = None;
@@ -294,11 +294,10 @@ fn arrive(
 pub struct Acts<'w> {
     story: Res<'w, Story>,
     nav: Res<'w, NavGrid>,
-    current: Res<'w, CurrentMap>,
 }
 
 impl Acts<'_> {
-    /// Try a door: through it, or a word about it (it is shut, or a long way) and a step back towards the middle of the map.
+    /// Try a door: through it, or a word about it (it is shut, or a long way) and a step back off it.
     fn go(&mut self, x: &ExitSpot, feet: Vec2, talk: &mut StartTalk) -> Option<Vec2> {
         let steps = self.story.door(&x.exit.door);
         let through = matches!(steps.first(), Some(crate::story::Step::Walk(_)));
@@ -306,15 +305,11 @@ impl Acts<'_> {
         if through {
             return None;
         }
-        let back = (self.current.size / 2.0 - feet).normalize_or_zero() * 24.0;
-        let to = feet + back;
-        Some(if self.nav.walkable(self.nav.cell_at(to)) { to } else { feet })
+        // straight back, the way you would come in by it, or else to the very spot
+        let back = Vec2::from_array(x.exit.back);
+        let to = feet + back - Vec2::new(x.exit.x, x.exit.y);
+        Some(if self.nav.walkable(self.nav.cell_at(to)) && !x.exit.holds(to) { to } else { back })
     }
-}
-
-/// Whether a walk ending at `end` is a walk to the door at `door`.
-fn heads_through(door: Vec2, end: Vec2) -> bool {
-    door.distance(end) <= EXIT_RADIUS * 3.0
 }
 
 /// Walking onto a door goes through it.
@@ -329,15 +324,15 @@ fn step_on(
     let feet = transform.translation.truncate() + FEET;
     let here = exits
         .iter()
-        .find(|(_, x)| Vec2::new(x.exit.x, x.exit.y).distance(feet) <= EXIT_RADIUS);
+        .find(|(_, x)| x.exit.holds(feet));
     let spot = here.map(|(_, x)| Vec2::new(x.exit.x, x.exit.y));
-    // a tapped walk only goes through the door it was tapped to, not one it passes on the way
-    let passing = |door: Vec2| route.points.last().is_some_and(|end| !heads_through(door, *end));
+    // a tapped walk only goes by the way out it was tapped to, not one it starts on (its first point is the walk's end)
+    let passing = |x: &ExitSpot| route.points.first().is_some_and(|end| !x.exit.zone().inflate(DOOR_KEEP).contains(*end));
     // only on stepping in, so arriving next to a door (or being turned back) doesn't loop
     // (or on tapping the door already stood on)
     let tapped = here.is_some_and(|(e, _)| route.points.is_empty() && route.goal.is_some_and(|g| g.aim == Aim::Exit(e)));
     if let Some((_, x)) = here
-        && (tapped || *inside != spot && !passing(Vec2::new(x.exit.x, x.exit.y)))
+        && (tapped || *inside != spot && !passing(x))
     {
         route.goal = None;
         route.points.clear();

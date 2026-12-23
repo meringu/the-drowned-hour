@@ -453,6 +453,24 @@ impl Live {
         found.ok_or_else(|| "it isn't on the map".into())
     }
 
+    /// Stand at a spot of a map early in an ordinary hour, with every way open and nothing being said. False if it is blocked.
+    fn put(&mut self, map: &str, feet: Vec2) -> bool {
+        self.steer(IVec2::ZERO);
+        self.app.world_mut().resource_mut::<Talk>().shut();
+        self.app.world_mut().resource_mut::<StartTalk>().0.clear();
+        self.app.world_mut().resource_mut::<NextState<Mode>>().set(Mode::Explore);
+        self.step(2);
+        {
+            let mut story = self.app.world_mut().resource_mut::<Story>();
+            (story.hour, story.now, story.map) = (3, 3, map.into());
+            story.flags = ["up", "key"].map(String::from).into();
+            story.ever.insert("allotments".into());
+        }
+        self.app.world_mut().write_message(crate::map::GoTo { map: map.into(), feet });
+        self.step(3);
+        self.app.world().resource::<CurrentMap>().name == map
+    }
+
     /// Tap the target if it can be seen, else the ground towards it, and walk until something comes of it.
     fn approach(&mut self, act: &Act, from: &str) -> Result<(), String> {
         let (aim, at, points) = self.target(act)?;
@@ -487,7 +505,7 @@ impl Live {
     /// A bare bit of ground on the way to `at`, as far along as the screen shows.
     fn step_towards(&mut self, feet: Vec2, at: Vec2) -> Option<Vec2> {
         let w = self.app.world_mut();
-        let doors: Vec<Vec2> = w.query::<&ExitSpot>().iter(w).map(|x| Vec2::new(x.exit.x, x.exit.y)).filter(|d| d.distance(at) > 1.0).collect();
+        let doors: Vec<Rect> = w.query::<&ExitSpot>().iter(w).map(|x| x.exit.zone()).filter(|z| !z.contains(at)).collect();
         let nav = w.resource::<NavGrid>().clone();
         let route = nav.avoiding(&doors, crate::interact::DOOR_KEEP, feet).route_near(feet, at, 24.0);
         let mut from = feet;
@@ -522,7 +540,9 @@ impl Live {
             return Err(format!("walked up to {at:.0} again and again, and nothing comes of it"));
         }
         // a door only opens on stepping onto it: off it first
-        if door && self.feet().distance(at) <= crate::interact::EXIT_RADIUS + 1.0 {
+        let feet = self.feet();
+        let w = self.app.world_mut();
+        if door && w.query::<&ExitSpot>().iter(w).any(|x| x.exit.zone().contains(at) && x.exit.zone().inflate(1.0).contains(feet)) {
             let off = self.cells_round(at, 28.0).into_iter().filter(|(_, p)| p.distance(at) > 16.0).map(|(c, _)| c).collect();
             self.walk_to(off, at, act, from)?;
         }
@@ -635,7 +655,7 @@ impl Live {
     /// How far every cell is from the nearest of `there`, out to `from`: clear of doors if there is a way.
     fn plan(&mut self, there: &[IVec2], from: IVec2, at: Vec2) -> Vec<i32> {
         let w = self.app.world_mut();
-        let doors: Vec<Vec2> = w.query::<&ExitSpot>().iter(w).map(|x| Vec2::new(x.exit.x, x.exit.y)).filter(|d| d.distance(at) > 1.0).collect();
+        let doors: Vec<Rect> = w.query::<&ExitSpot>().iter(w).map(|x| x.exit.zone()).filter(|z| !z.contains(at)).collect();
         let nav = w.resource::<NavGrid>();
         let feet = nav.centre(from);
         let shy = nav.avoiding(&doors, crate::interact::DOOR_KEEP, feet);
@@ -724,6 +744,87 @@ fn played_by_finger_upright() {
 #[test]
 fn played_with_keys() {
     play(DESKTOP, true, &crate::story::tests::script("hour"), "hour");
+}
+
+/// Every way out of every map, tapped all over its picture and its ground with the phone held both ways, from where you come in
+/// and from where the map starts: each tap goes by it, or says why not. And walked into with the arrows, along its whole width.
+#[test]
+fn every_way_out_works_wherever_it_is_tapped() {
+    let mut wrong = std::collections::BTreeSet::new();
+    let mut tried = 0;
+    for (size, keys) in [(SIDEWAYS, false), (UPRIGHT, false), (DESKTOP, true)] {
+        crate::save::storage::clear();
+        let mut live = Live::open(size, keys);
+        live.start("New game").unwrap();
+        live.settle().unwrap();
+        for name in crate::map::MAP_NAMES {
+            let map = crate::map::get(name);
+            for exit in &map.exits {
+                let back = Vec2::from_array(exit.back);
+                let zone = exit.zone();
+                let mut fail = |live: &mut Live, how: String| {
+                    let gone = live.mode() != Mode::Explore || live.moved(name) || !live.app.world().resource::<StartTalk>().0.is_empty();
+                    if !gone {
+                        let feet = live.feet();
+                        wrong.insert(format!("{name}, {} at {size}: {how} ends at {feet:.0} with nothing happening", exit.door));
+                    }
+                };
+                if keys {
+                    let inwards = back - Vec2::new(exit.x, exit.y);
+                    let way = face(-inwards);
+                    let across = Vec2::new(inwards.y.abs(), inwards.x.abs()).normalize_or_zero();
+                    let half = (zone.half_size() * across).length() - 6.0;
+                    for k in [-1.0, -0.5, 0.0, 0.5, 1.0] {
+                        let from = back + across * half * k;
+                        let nav = live.app.world().resource::<NavGrid>().clone();
+                        if !live.put(name, from) || !nav.walkable(nav.cell_at(from)) && k != 0.0 {
+                            continue;
+                        }
+                        for _ in 0..60 {
+                            if live.mode() != Mode::Explore || live.moved(name) {
+                                break;
+                            }
+                            live.steer(way);
+                            live.step(1);
+                        }
+                        live.steer(IVec2::ZERO);
+                        live.step(3);
+                        tried += 1;
+                        fail(&mut live, format!("the arrows {way} from {from:.0}"));
+                    }
+                    continue;
+                }
+                for from in [back, Vec2::from_array(map.spawn)] {
+                    let mut points = vec![];
+                    live.put(name, from);
+                    let w = live.app.world_mut();
+                    let picture = w.query::<&ExitSpot>().iter(w).find(|x| x.exit.door == exit.door).and_then(|x| x.rect);
+                    for r in picture.into_iter().chain([zone]) {
+                        points.extend((0..9).map(|k| r.min + r.size() * (Vec2::new((k % 3) as f32, (k / 3) as f32) * 0.4 + 0.1)));
+                    }
+                    for p in points {
+                        live.put(name, from);
+                        // somebody standing before it is tapped instead
+                        if !live.on_screen(p) || live.taken_for(p).is_some_and(|g| !matches!(g.aim, Aim::Exit(_))) {
+                            continue;
+                        }
+                        live.tap_world(p);
+                        let mut still = 0;
+                        while still < 12 && live.mode() == Mode::Explore && !live.moved(name) {
+                            let was = live.feet();
+                            live.step(1);
+                            still = if live.feet().distance(was) < 0.2 { still + 1 } else { 0 };
+                        }
+                        tried += 1;
+                        fail(&mut live, format!("a tap at {p:.0} from {from:.0}"));
+                    }
+                }
+            }
+        }
+    }
+    println!("{tried} ways out tried");
+    assert!(tried > 400, "only {tried} tried");
+    assert!(wrong.is_empty(), "{} of {tried}:\n{}", wrong.len(), wrong.into_iter().collect::<Vec<_>>().join("\n"));
 }
 
 /// Picking up the keyboard shows its marks, and a tap puts them away. The action key does nothing where nothing is in reach.

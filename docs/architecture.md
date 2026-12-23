@@ -64,8 +64,11 @@ The site is served from a folder (`/the-drowned-hour/`), so no path in the page 
    line has to fit its box, and the winning route has to be done by 11:40.
 2. **Through the screen** (`src/live.rs`): the same routes, act by act, in the real app without its window, graphics and sound, by finger with
    the phone sideways and upright, and by keyboard. After every act the clock and the place have to be what the story said.
-3. **The maps** (`src/interact.rs`, `src/map.rs`): everything can be reached and tapped, on every map, in every part of the hour.
-4. **The browser** (`tools/smoke.cjs`): opens every map in a phone-sized browser and takes screenshots. For looks, not logic.
+3. **The maps** (`src/interact.rs`, `src/map.rs`): everything can be reached and tapped, on every map, in every part of the hour. No ground lies beyond a way out, and
+   every way out is tried in the real app, tapped all over and walked into with the keys (`src/live.rs`).
+4. **The lines** (`src/story/tests.rs`): every line is said by everybody, in every place they can be, through the hour, and has to point only at
+   what is there. `cargo test lines_only -- --nocapture` lists them by place, to read through.
+5. **The browser** (`tools/smoke.cjs`): opens every map in a phone-sized browser and takes screenshots. For looks, not logic.
 
 ```
 cargo test

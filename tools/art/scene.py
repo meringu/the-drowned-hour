@@ -1,4 +1,4 @@
-"""A map's ground and everything standing on it (Scene): what levels.py's maps and the fight backdrops are built on.
+"""A map's ground and everything standing on it (Scene): what levels.py's maps are built on.
 
 The ground is painted on a vertex grid (Wang corners): terrain(x, y) names the terrain at vertex (x, y) and tile
 (x, y) reads its four corners. Two terrains may only meet where a tileset joins them; anything else is reported.
@@ -18,16 +18,34 @@ PAIRS = {  # tileset: (terrain at "upper" corners, terrain at "lower" corners)
 }
 BLOCKED = {"water"}  # nothing stands here but IN_WATER things
 # Entrances in sprite pixels from the sprite's left and bottom edge (bottom = 0, up is positive).
-ENTRANCES = {"mill": [(37, 5)], "inn": [(40, 0)], "post_office": [(24, 0)], "police_station": [(38, 0)], "clock_tower": [(24, 0)],
-             "surgery": [(40, 0)], "row_house": [(17, 0)], "row_house_b": [(24, 0)], "gauge_hut": [(24, 0)],
+ENTRANCES = {"mill": [(28, 11)], "inn": [(64, 0)], "post_office": [(26, 0)], "police_station": [(56, 0)], "clock_tower": [(24, 0)],
+             "surgery": [(56, 0)], "row_house": [(27, 0)], "row_house_b": [(52, 0)], "cottage": [(29, 0)],
              "gallery_door": [(16, -4)], "dam_steps": [(24, -4)]}
+BACK_DOORS = {"police_station": (56, 80)}  # out of sight behind the building: a path may end there
 WALKABLE = set()  # may sit on paths and water
-IN_WATER = {"rowboat", "race_gate", "dam_wall"}
+IN_WATER = {"rowboat", "dam_wall", "dam_steps"}
 AFLOAT = {"rowboat"}  # on the water all round
 # Where a sprite meets the ground, if not along its whole bottom row: (x0, x1, rows up from the bottom, "land" or
-# "water"). The mill's walls stand 5 px up on the bank and its wheel's bottom rows hang in the river.
-BASES = {"mill": [(16, 57, 5, "land"), (58, 71, 0, "water")]}
+# "water"). The mill's walls stand 11 px up on the bank and its wheel's bottom rows hang in the river.
+BASES = {"mill": [(6, 89, 11, "land"), (93, 110, 0, "water")]}
 WATERLINE = 3  # rows of a wet base hidden under the water, with a foam line on top
+
+
+def cobble(im, where):
+    """Turn the earth roads where where(x, y) is true into cobbled streets: the same shapes, in stone, laid in courses."""
+    earth = {NAMED["straw"]: "stone", NAMED["sand"]: "stone", NAMED["timber"]: "slate", NAMED["oak"]: "slate"}
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            new = earth.get(px[x, y][:3])
+            if not new or not where(x, y):
+                continue
+            row, along = y // 5, (x + (y // 5 % 2) * 4) % 8
+            if new == "stone" and (y % 5 == 4 or along == 7):
+                new = "slate"
+            elif new == "stone" and y % 5 == 0 and (x // 8 * 5 + row * 3) % 7 == 0 and along < 5:
+                new = "ash"
+            px[x, y] = NAMED[new] + (255,)
 
 
 def route_vertices(route, width):
@@ -77,6 +95,8 @@ class Scene:
                         tiles, up = match[0]
                         tile = tiles[tuple(c == up for c in cs)]
                 im.alpha_composite(tile, (x * 16, y * 16))
+        if getattr(self, "paved", None):
+            cobble(im, self.paved)
         return im.crop((0, 0, self.w, self.h)), problems
 
     def put(self, name, sprite, x, bottom):
@@ -93,6 +113,7 @@ class Scene:
         wet_colours = {NAMED[n] for n in ("night", "dusk", "sky", "ice", "mist", "bone")}
         is_wet = lambda px, py: 0 <= px < self.w and 0 <= py < self.h and ground.getpixel((px, py))[:3] in wet_colours
         ents = self.entrances()
+        backs = [(x + BACK_DOORS[n][0], b - BACK_DOORS[n][1], n) for n, _, x, b in self.objects if n in BACK_DOORS]
         pixel_terrain = lambda px, py: self.terrain((px + 8) // 16, (py + 8) // 16)
         for r, w in self.routes:
             others = set().union(*[route_vertices(o, ow) for o, ow in self.routes if o is not r])
@@ -105,7 +126,7 @@ class Scene:
                 at_edge = ex <= 0 or ey <= 0 or ex >= self.cols or ey >= self.rows - 1
                 on_route = end in others or any(a[0] <= ex <= a[2] and a[1] <= ey <= a[3]
                                                 for a in getattr(self, "plazas", []))
-                at_door = any(abs(cx - dx) <= 12 and abs(cy - dy) <= 12 for dx, dy, _ in ents)
+                at_door = any(abs(cx - dx) <= 12 and abs(cy - dy) <= 12 for dx, dy, _ in ents + backs)
                 if not (at_edge or on_route or at_door):
                     problems.append(f"path ends at vertex {end} with nowhere to go (no edge, door or other path)")
         for n, s, x, b in self.objects:
@@ -113,6 +134,9 @@ class Scene:
                 gy = b - up
                 for px in range(x + x0, x + x1 + 1, 3):
                     t = pixel_terrain(px, gy - 7)  # a base may sit up to 6 px onto a road edge
+                    if need == "water" and not s.crop((x0, s.height - up - 1, x1 + 1, s.height - up)).getchannel("A").getbbox():
+                        problems.append(f"{n} hangs over the water without touching it")
+                        break
                     if need == "water":  # every column of the waterline row is on drawn water, not the bank
                         if not all(is_wet(q, gy - WATERLINE) for q in range(px, min(px + 3, x + x1 + 1))):
                             problems.append(f"{n}'s wet part is on the bank or {t} at ({px}, {gy})")
@@ -128,7 +152,7 @@ class Scene:
                             and not in_plaza:
                         problems.append(f"{n} blocks the path at ({px}, {gy})")
                         break
-        # things that float (lily pads, a boat) are on the water all round, not half on the bank
+        # things that float (a boat) are on the water all round, not half on the bank
         for n, s, x, b in self.objects:
             if n in AFLOAT:
                 box = s.getchannel("A").getbbox()
@@ -153,8 +177,8 @@ class Scene:
         return [(cols[0], cols[-1], 0, "land")] if cols else []
 
     def fences(self, im, gates=()):
-        """Fence cells (tile coords) drawn from the auto-join sheet; gate cells join but aren't drawn."""
-        sheet = T("fence.png")
+        """Hedge cells (tile coords) drawn from the auto-join sheet; gate cells join but aren't drawn."""
+        sheet = T("hedge.png")
         joins = self.fence | set(gates) | self.gates
         for cx, cy in sorted(self.fence, key=lambda c: c[1]):
             i = sum(b for b, (dx, dy) in zip((1, 2, 4, 8), ((0, -1), (1, 0), (0, 1), (-1, 0)))

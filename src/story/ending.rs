@@ -79,7 +79,7 @@ impl Story {
         let (flag, text) = match id {
             "rib" | "crossing" => ("proof_rib", "It's a broken umbrella. ... Yes. All right. It's mine."),
             "asked" => ("proof_asked", "You remember that? It was the first new thing I'd done in a year. I only wanted to hear somebody say something else."),
-            "coat" => ("proof_coat", "You were in my hall, then. While it dried."),
+            "coat" => ("proof_coat", "You were in my surgery, then. While it dried."),
             "passed" => ("proof_passed", "I say good evening to Mrs Sedge every time. It seemed rude not to."),
             "book" | "ending" | "new" => ("proof_book", "I must have read it to her two hundred times. I cut the pages every time, too."),
             "watch" | "two" | "ledger" | "bill" => ("proof_watch", "He made two. I'd wondered where the other one went."),

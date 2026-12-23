@@ -13,13 +13,15 @@ import json, os, sys
 from PIL import Image
 from common import MAP_IMAGES, ROOT, T, scale
 from palette import NAMED
-from levels import FLAT, LEVELS, foot, layout_problems
+from buildings import FACE, FACE_R, MILL_WHEEL
+from levels import FLAT, LEVELS, exit_zone, foot, layout_problems, world_problems
+import world
 
 
 # object name -> (what turns, its box's top-left inside the object's sprite, frames)
-ANIMS = {"mill": ("wheel", 58, 47, [f"wheel_{k}.png" for k in range(5)]),
+ANIMS = {"mill": ("wheel", *MILL_WHEEL, [f"town/wheel_{k}.png" for k in range(5)]),
          "clockwork": ("pendulum", 22, 40, [f"rooms/pendulum_{k}.png" for k in (0, 1, 2, 1)]),
-         "clock_tower": ("clock", 18, 67, [f"town/clock/{k}.png" for k in range(12)])}
+         "clock_tower": ("clock", FACE[0] - FACE_R, FACE[1] - FACE_R, [f"town/clock/{k}.png" for k in range(12)])}
 
 NIGHT = (0x12, 0x14, 0x30)
 SHADE = (0, 200, 228)  # the night's alpha: lit, one step out, two steps out. The game blends in linear light, which makes a
@@ -74,7 +76,7 @@ def arrival(levels, to, door):
     """Where you stand after going through a door into `to`: just inside a room's front gap, or just in
     front of a building's door in town."""
     target = levels[to]
-    if door in getattr(target, "arrivals", {}):  # a level that names where you step out (its spot below the door is a scene's)
+    if door in target.arrivals:  # a level that names where you step out (its spot below the door is a scene's)
         return target.arrivals[door]
     for x, y, t, d in target.exits:
         if d == door:  # the matching exit back: step off it, in from a map's side edge, up from a room's front gap,
@@ -83,6 +85,8 @@ def arrival(levels, to, door):
                 return (x + 20, y)
             if x > target.scene.w - 24:
                 return (x - 20, y)
+            if y < 24:
+                return (x, y + 20)
             front_gap = y > target.scene.h - 24
             return (x, y - 20) if front_gap else (x, y + 18)
     raise SystemExit(f"{to} has no way back through {door}")
@@ -123,7 +127,8 @@ def export(name, level, levels):
     blocked = ["".join("#" if c else "." for c in row) for row in reversed(grid)]  # bottom row first
     exits = []
     for x, y, to, door in level.exits:
-        e = {"x": x, "y": H - y, "to": to, "door": door}
+        bx, by = arrival(levels, name, door)
+        e = {"x": x, "y": H - y, "to": to, "door": door, "zone": up(exit_zone(level, x, y, door)), "back": [bx, H - by]}
         if to in levels:
             ax, ay = arrival(levels, to, door)
             e["arrive"] = [ax, levels[to].scene.h - ay]
@@ -152,6 +157,9 @@ def export(name, level, levels):
     if getattr(s, "stream", None):  # a river's channel, where ripples run while it flows (Story::flowing)
         x0, x1 = s.stream
         skip = [[H - b, H - b + spr.height] for n, spr, x, b in flat if x < x1 and x + spr.width > x0]
+        skip += [[H - y, H - y + T(p).height] for n, p, x, y, _ in level.extras if x0 < x < x1]
+        if getattr(s, "stream_end", None):  # it turns off sideways below here
+            skip.append([0, H - s.stream_end])
         data["stream"] = {"x": [x0, x1], "skip": sorted(skip)}
     d = os.path.join(ROOT, "assets", "maps")
     os.makedirs(os.path.join(d, name), exist_ok=True)
@@ -171,9 +179,11 @@ def main(names=()):
     os.makedirs(MAP_IMAGES, exist_ok=True)
     for name in names:
         scale(built[name][1], 2).save(os.path.join(MAP_IMAGES, f"{name}.png"))
+    levels = {n: b[0] for n, b in built.items()}
+    world.draw({n: b[1] for n, b in built.items()})
+    problems += world_problems(levels, world.minutes())
     if problems:
         raise SystemExit("\n".join(problems))
-    levels = {n: b[0] for n, b in built.items()}
     for name in names:
         export(name, built[name][0], levels)
 

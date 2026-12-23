@@ -80,17 +80,16 @@ impl NavGrid {
         }
     }
 
-    /// A copy with every cell within `keep` of a door blocked, so a route passes doors instead of stepping
-    /// through them (stepping on a door goes in). Doors the walk starts next to stay open, to walk away from.
-    pub fn avoiding(&self, doors: &[Vec2], keep: f32, from: Vec2) -> NavGrid {
+    /// A copy with every cell within `keep` of a way out blocked, so a route passes doors instead of stepping
+    /// through them (stepping on a door goes in). Ways out the walk starts next to stay open, to walk away from.
+    pub fn avoiding(&self, zones: &[Rect], keep: f32, from: Vec2) -> NavGrid {
         let mut g = self.clone();
-        for &d in doors.iter().filter(|d| d.distance(from) > keep) {
-            let min = self.cell_at(d - keep);
-            let max = self.cell_at(d + keep);
+        for zone in zones.iter().map(|z| z.inflate(keep)).filter(|z| !z.contains(from)) {
+            let (min, max) = (self.cell_at(zone.min), self.cell_at(zone.max));
             for y in min.y..=max.y {
                 for x in min.x..=max.x {
                     let c = IVec2::new(x, y);
-                    if self.centre(c).distance(d) <= keep
+                    if zone.contains(self.centre(c))
                         && let Some(i) = self.index(c)
                     {
                         g.blocked[i] = true;
@@ -440,15 +439,15 @@ mod tests {
     fn walking_past_a_door_does_not_step_on_it() {
         // a door in the middle of a wall's face: walking along the wall goes round the door's spot
         let g = grid(&["..........", "##########", ".........."]);
-        let door = Vec2::new(80.0, 15.0);
+        let door = Rect::from_center_size(Vec2::new(80.0, 15.0), Vec2::splat(18.0));
         let from = Vec2::new(8.0, 8.0);
         let to = Vec2::new(152.0, 8.0);
-        let route = g.avoiding(&[door], 11.0, from).route(from, to);
+        let route = g.avoiding(&[door], 2.0, from).route(from, to);
         assert_eq!(route.last(), Some(&to));
         let mut at = from;
         for &p in &route {
             for s in 0..=20 {
-                assert!(at.lerp(p, s as f32 / 20.0).distance(door) > 9.0, "{at} -> {p}");
+                assert!(!door.contains(at.lerp(p, s as f32 / 20.0)), "{at} -> {p}");
             }
             at = p;
         }

@@ -49,9 +49,9 @@ def midnight():
     for x, y, s in ((374, 32, 4), (386, 44, 3), (376, 47, 2)):
         d.ellipse((x - s, y - s, x + s, y + s), fill=P["ash"])
     dam(im, 128, 250)
-    d.rectangle((300, 150, 318, 250), fill=P["sky"])  # the sluice, running
+    d.rectangle((464, 150, 479, 250), fill=P["sky"])  # the sluice, running
     for y in range(150, 250):
-        for x in range(300, 319):
+        for x in range(464, 480):
             if (x * 5 + y) % 7 < 3:
                 im.putpixel((x, y), P["mist" if (x + y) % 2 else "ice"] + (255,))
     im.alpha_composite(town(VW, VH, deep=1, clock=60))

@@ -1,18 +1,16 @@
 """Builds the game's textures: the raw pictures in art/pixellab snapped to the palette, the ones in art/shared as they are, and
 the ones drawn here in code. Run as part of make.py. A new raw picture comes from batch.py or characters.py."""
 import json, math, os, shutil
+import buildings, props
 from PIL import Image, ImageDraw
 from palette import NAMED
 from qc import OPEN, holes
 from recolour import recolour
 from common import ROOT, T, TEX as OUT
+from draw import box, canvas, px, save
 
 ART = os.path.join(ROOT, "art")
 GREENS = {NAMED[n] for n in ("pine", "moss", "leaf", "grass", "spring")}
-
-
-def px(name):
-    return NAMED[name] + (255,)
 
 
 def swap(im, pairs):
@@ -21,12 +19,6 @@ def swap(im, pairs):
     out = im.copy()
     out.putdata([table.get(p, p) for p in im.getdata()])
     return out
-
-
-def save(im, dst):
-    path = os.path.join(OUT, dst)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    im.save(path)
 
 
 def strip_edge_greens(im, bottom=5, side=3):
@@ -121,17 +113,6 @@ def shared():
             dst = os.path.join(OUT, os.path.relpath(src, os.path.join(ART, "shared")))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(src, dst)
-
-
-def canvas(w, h):
-    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    return im, ImageDraw.Draw(im)
-
-
-def box(d, x0, y0, x1, y1, fill, edge="ink", light=None):
-    d.rectangle((x0, y0, x1, y1), fill=px(fill), outline=px(edge))
-    if light:
-        d.line((x0 + 1, y0 + 1, x1 - 1, y0 + 1), fill=px(light))
 
 
 def night_window():
@@ -235,22 +216,6 @@ def small_things():
     save(im, "rooms/crack.png")
 
 
-def race_gate():
-    im, d = canvas(48, 48)
-    for x in (2, 41):
-        box(d, x, 2, x + 4, 47, "oak", light="straw")
-    box(d, 1, 0, 46, 5, "timber", light="straw")
-    box(d, 8, 12, 39, 32, "timber", light="straw")
-    for y in (17, 22, 27):
-        d.line((9, y, 38, y), fill=px("bark"))
-    d.line((23, 5, 23, 12), fill=px("sand"))
-    d.line((24, 5, 24, 12), fill=px("straw"))
-    save(im, "town/race_gate.png")
-
-
-STONE = ("slate", "shadow", "stone")
-
-
 def masonry(d, x0, y0, x1, y1, fill="slate", seam="shadow", light="stone"):
     d.rectangle((x0, y0, x1, y1), fill=px(fill))
     for i, y in enumerate(range(y0, y1 + 1, 10)):
@@ -262,22 +227,32 @@ def masonry(d, x0, y0, x1, y1, fill="slate", seam="shadow", light="stone"):
 
 
 def dam_wall():
-    """The dam from below: the whole width of its map, with an iron door in it and the overflow coming down one side."""
-    w, h = 560, 128
+    """The dam from below, the whole width of its map: the overflow coming down the west end into the river, and at the east end the
+    sluice's arch, where the mill race begins."""
+    w, h = 736, 128
     im, d = canvas(w, h)
     masonry(d, 0, 12, w - 1, h - 1)
     d.rectangle((0, 4, w - 1, 11), fill=px("stone"), outline=px("ink"))  # the walk along the top
     for x in range(4, w, 16):  # its rail
         d.line((x, 0, x, 4), fill=px("ash"))
     d.line((0, 0, w - 1, 0), fill=px("ash"))
-    for x in range(40, w, 104):  # buttresses
-        d.rectangle((x, 12, x + 9, h - 1), fill=px("stone"), outline=px("shadow"))
-        d.line((x + 2, 13, x + 2, h - 2), fill=px("ash"))
-    for x in range(486, 522):  # the overflow
+    for x in range(140, w, 96):  # buttresses
+        if not 250 < x < 330 and not 630 < x < 710:
+            d.rectangle((x, 12, x + 9, h - 1), fill=px("stone"), outline=px("shadow"))
+            d.line((x + 2, 13, x + 2, h - 2), fill=px("ash"))
+    for x in range(70, 108):  # the overflow
         for y in range(6, h):
             k = (x * 5 + y + (x * x) % 7 * 3) % 11
             d.point((x, y), fill=px("mist" if k < 2 else "ice" if k < 5 else "sky"))
     d.line((0, h - 1, w - 1, h - 1), fill=px("ink"))
+    d.pieslice((640, 84, 688, 140), 180, 360, fill=px("stone"), outline=px("ink"))  # the sluice
+    d.pieslice((646, 90, 682, 140), 180, 360, fill=px("ink"))
+    d.rectangle((646, 114, 682, h - 1), fill=px("ink"))
+    d.rectangle((640, 112, 645, h - 1), fill=px("stone")), d.rectangle((683, 112, 688, h - 1), fill=px("stone"))
+    for x in range(647, 682):
+        for y in range(118, h):
+            if (x * 3 + y * 5) % 7 < 4:
+                d.point((x, y), fill=px("dusk" if (x + y) % 3 else "sky"))
     save(im, "town/dam_wall.png")
 
 
@@ -310,9 +285,6 @@ def pieces():
     im = T("rooms/post_counter.png")
     im.alpha_composite(T("rooms/tray.png"), (26, 0))
     save(im, "rooms/post_counter.png")
-    im = T("town/post_office.png")  # a drawn-in shrub at its side
-    im.paste((0, 0, 0, 0), (0, 0, 9, im.height))
-    save(im, "town/post_office.png")
     im, d = canvas(16, 24)  # a caged lamp on a wall
     box(d, 4, 4, 11, 16, "gold", light="bone")
     d.line((6, 5, 6, 15), fill=px("slate"))
@@ -332,31 +304,26 @@ def pieces():
         save(im, f"rooms/pendulum_{k}.png")
 
 
-# the middle of the clock's face on clock_tower.png
-FACE = (23, 72)
+FACE, FACE_R = buildings.FACE, buildings.FACE_R  # the clock's face on clock_tower.png
 
 
 def clock_face(minute):
-    """The tower clock's face at so many minutes past eleven: 11 px across, the long hand ink, the short one slate."""
-    tower = Image.open(os.path.join(OUT, "town/clock_tower.png")).convert("RGBA")
-    x0, y0 = FACE[0] - 5, FACE[1] - 5
-    im = tower.crop((x0, y0, x0 + 11, y0 + 11))
-    for y in range(11):
-        for x in range(11):
-            if (x - 5) ** 2 + (y - 5) ** 2 < 19:
-                im.putpixel((x, y), px("bone"))
-    for x, y in ((5, 0), (10, 5), (5, 10), (0, 5)):
-        im.putpixel((x, y), px("ink"))
-    for turn, length, colour in (((11 + minute / 60) / 12, 3, "stone"), (minute / 60, 4, "ink")):
+    """The tower clock's face at so many minutes past eleven: the long hand ink, the short one slate."""
+    im, d = canvas(2 * FACE_R + 1, 2 * FACE_R + 1)
+    d.ellipse((0, 0, 2 * FACE_R, 2 * FACE_R), fill=px("bone"), outline=px("ash"))
+    for k in range(12):
+        a = math.pi * k / 6
+        im.putpixel((round(FACE_R + (FACE_R - 1) * math.sin(a)), round(FACE_R - (FACE_R - 1) * math.cos(a))), px("ink" if k % 3 == 0 else "stone"))
+    for turn, length, colour in (((11 + minute / 60) / 12, 4, "slate"), (minute / 60, 6, "ink")):
         a = 2 * math.pi * turn
         for k in range(length * 2 + 1):
-            im.putpixel((round(5 + k / 2 * math.sin(a)), round(5 - k / 2 * math.cos(a))), px(colour))
+            im.putpixel((round(FACE_R + k / 2 * math.sin(a)), round(FACE_R - k / 2 * math.cos(a))), px(colour))
     return im
 
 
 def set_clock(im, x, y, minute):
     """Set the clock of a tower drawn at (x, y) in `im`."""
-    im.paste(clock_face(minute), (x + FACE[0] - 5, y + FACE[1] - 5))
+    im.paste(clock_face(minute), (x + FACE[0] - FACE_R, y + FACE[1] - FACE_R))
 
 
 def clock_faces():
@@ -392,7 +359,8 @@ def main():
     door("town/gallery_door.png", "slate", "stone", iron=True)
     umbrella_stands()
     small_things()
-    race_gate()
+    buildings.main()
+    props.main()
     dam_wall()
     dam_steps()
     rib()

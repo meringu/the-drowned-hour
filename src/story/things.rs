@@ -8,7 +8,10 @@ const SEARCH: i32 = 2;
 impl Story {
     /// People entries that are things (a note on a mat, an open safe): shown and hidden with the people, looked at as things.
     pub fn overlay(who: &str) -> bool {
-        matches!(who, "note" | "prints" | "safe" | "safe_open" | "stand" | "stand_empty" | "coat" | "key")
+        matches!(
+            who,
+            "note" | "prints" | "safe" | "safe_open" | "stand" | "stand_empty" | "coat" | "key" | "ladder" | "window_broken" | "race_gate" | "race_gate_down" | "winch_handle"
+        )
     }
 
     /// Whether a thing is there to be looked at.
@@ -34,7 +37,11 @@ impl Story {
             return Some(vec![line("It can wait till the morning. You're soaked, and the inn has its lights on.")]);
         }
         match door {
-            "allotments" if !self.knows("allotments") => Some(vec![line("There's a hedge, and a water butt in front of it.")]),
+            "allotments" if self.map == "square" && !self.knows("allotments") => {
+                let mut out = self.look("water_butt");
+                out.push(Step::Then(|s| s.door("allotments")));
+                Some(out)
+            }
             "bank_foot" if self.present("bank", "dobbs_bank") && self.map == "bank" => {
                 Some(vec![say("Dobbs", "Nobody strange goes up to that dam tonight. I've had a note.")])
             }
@@ -49,7 +56,7 @@ impl Story {
             return Some(self.bolted());
         }
         if !self.is("key") {
-            return Some(vec![line("The gallery's iron door is locked. There's a keeper's cottage next to it.")]);
+            return Some(vec![line("The gallery's iron door is locked. There's a keeper's cottage across the path.")]);
         }
         None
     }
@@ -93,7 +100,8 @@ impl Story {
         }
         match thing {
             // the square
-            "well" => vec![line("It's full. Everything in Lowmere is full.")],
+            "pump" => vec![line("The town's pump. Its trough is full. Everything in Lowmere is full.")],
+            "bus" if t >= 10 => vec![line("It's locked, and the engine's gone cold. The driver is asleep at the inn.")],
             "bus" => vec![line("The engine's still warm. The driver has gone in for a drink.")],
             "handcart" => vec![line("Sacks, tied down under a wet sheet. CRAKE'S MILL, it says on the side.")],
             "signpost" => vec![line("MILL, 6 minutes. DAM, by the bank walk, 8 minutes. CHURCH LANE. Whoever made it had a watch.")],
@@ -105,12 +113,12 @@ impl Story {
             ],
             // Church Lane
             "tamblin_house" => vec![line("TAMBLIN, CLOCKS. It's dark. He's at the tower.")],
-            "sedge_house" => vec![line("Mrs Sedge's. Her stick is gone from the porch, so she's out.")],
+            "sedge_house" => vec![line("Mrs Sedge's. It's dark, and nobody answers the door.")],
             // the inn
             "fireplace" => vec![line("You hold your hands out to it. It's the only dry place in Lowmere.")],
             // the post office
             "telegraph" if t < 6 => vec![line("Ivy is sending. The paper tape runs out from under her hand, stamped with the minutes from 11:00 on."), Step::Learn("sending")],
-            "telegraph" => vec![line("The last tape is still in it, stamped 11:00 to 11:06 without a gap."), Step::Learn("sending")],
+            "telegraph" => vec![line("What Ivy sent is still on its reel, stamped 11:00 to 11:06 without a gap."), Step::Learn("sending")],
             "basket" if (30..40).contains(&t) && !self.has("wire") => vec![
                 line("Ivy is at her supper. There's a curl of tape on top, stamped 11:20."),
                 line("PARCEL FOR HALE ON NIGHT TRAIN. HELD AT CUTTING, WATER ON LINE. MARSH."),
@@ -166,7 +174,7 @@ impl Story {
             ])],
             "umbrella_stand" if self.doctor_in() => vec![line("A black umbrella. One of its ribs is broken, and that side hangs down."), Step::Learn("rib")],
             "umbrella_stand" => vec![line("It's empty. There's a wet ring where an umbrella stood.")],
-            "coat" => vec![line("His overcoat. It's dripping on the tiles, and there's a puddle under it."), Step::Learn("coat")],
+            "coat" => vec![line("His overcoat. It's dripping on the floorboards, and there's a puddle under it."), Step::Learn("coat")],
             "cabinet" => vec![line("Rows of bottles, all labelled in the same small, neat writing.")],
             "book" => vec![
                 line("The Salt Road. After chapter two the pages are still joined at the edge. You'd have to cut them to read any further."),
@@ -175,7 +183,9 @@ impl Story {
             "bedroom_window" => vec![line("You can see the whole dam from here. If somebody carried a lantern along it, you'd see that too.")],
             // the mill
             "office_window" if self.crake_in() => vec![line("Mr Crake is at his desk, counting. You can see him, and the safe. He can't see you.")],
+            "office_window" if self.robbed() => vec![line("The lamp's on, and there's nobody in. The safe is standing open.")],
             "office_window" => vec![line("The lamp's on, and there's nobody in.")],
+            "race_gate" if self.gate_down() => vec![line("It's down, with the water piling up behind it. The rope has been cut.")],
             "race_gate" => vec![line("A wooden gate the size of a barn door, tied up out of the water with a rope. The rope is as old as you are.")],
             "safe" => self.safe(),
             "crake_desk" => vec![line("Bills for looms, belts, more looms. No bills for a dam.")],
@@ -184,6 +194,7 @@ impl Story {
             "rowboat" => vec![line("Somebody's rowing boat, half full of rain.")],
             // the dam
             "wall" => vec![line("You put your hand on it. It's like touching a cat that isn't pleased.")],
+            "winch" if self.is("fitted") && t >= 45 => vec![line("The handle's on, and there's nobody to turn it.")],
             "winch" if self.is("fitted") => vec![line("The handle's on. Fenn has both hands on it.")],
             "winch" => vec![line("The sluice's wheel. There's a square hole in the middle where a handle ought to be.")],
             "gauge" => vec![line("The white board says thirty-one feet. The red line is at twenty-nine.")],

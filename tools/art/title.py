@@ -65,10 +65,10 @@ def rain(im, n, seed=2, length=9, colours=("dusk", "sky", "stone")):
 
 
 # the town in a row: picture, x from the left, how far its base is above the bottom, and its lit spots (x, up, how far)
-TOWN = [("row_house", 6, 34, []), ("inn", 62, 26, [(40, 14, 20), (16, 30, 13), (64, 30, 13)]), ("clock_tower", 152, 34, [(23, 40, 16)]),
-        ("post_office", 206, 24, [(44, 14, 16)]), ("police_station", 300, 34, [(38, 22, 14)]), ("surgery", 392, 32, [(40, 58, 14), (40, 12, 10)]),
-        ("row_house_b", 484, 26, [(24, 34, 12)]), ("row_house", 540, 34, []), ("inn", 588, 24, [(40, 14, 18), (16, 30, 12)])]
-LAMPS = [(140, 12), (284, 12), (474, 12)]
+TOWN = [("row_house", 2, 34, []), ("inn", 84, 24, [(64, 14, 26), (24, 16, 14), (104, 16, 14)]), ("clock_tower", 218, 32, []),
+        ("post_office", 276, 24, [(62, 16, 20)]), ("row_house_b", 386, 34, []), ("police_station", 474, 26, [(26, 16, 12), (86, 16, 12), (56, 38, 14)]),
+        ("surgery", 594, 32, [(56, 72, 16)])]
+LAMPS = [(206, 12), (372, 12), (580, 12)]
 
 
 def town(w, h, deep=2, clock=58):
@@ -86,7 +86,7 @@ def town(w, h, deep=2, clock=58):
         t = T("oak_tree.png" if x % 4 else "pine_tree.png")
         layer.alpha_composite(t, (max(0, x), h - 38 - t.height))
     for n, x, up, spots in sorted(TOWN, key=lambda t: -t[2]):
-        spr = T(f"{n}.png" if n == "inn" else f"town/{n}.png")
+        spr = T(f"town/{n}.png")
         if x + spr.width > w:
             continue
         layer.alpha_composite(spr, (x, h - up - spr.height))

@@ -1,5 +1,5 @@
 use crate::Mode;
-use crate::interact::{Aim, Goal, Targets};
+use crate::interact::{Aim, DOOR_KEEP, Goal, Targets};
 use crate::keys::Keys;
 use crate::map::{CurrentMap, MapBuilt};
 use crate::nav::NavGrid;
@@ -42,6 +42,7 @@ impl Plugin for PlayerPlugin {
                 pointer.run_if(in_state(Mode::Explore)),
                 walk,
                 animate,
+                on_the_bus,
             )
                 .chain()
                 .in_set(Walked),
@@ -85,7 +86,7 @@ pub struct Pose {
 
 /// Where your feet go when a saved game is loaded on `map`: where they were, moved to the nearest free spot
 /// if that is blocked (the map may have changed under the save), the map's spawn if off the map, and stepped off a
-/// door (towards the middle of the map) so loading never walks you through one.
+/// door (to where you stand after coming in by it) so loading never walks you through one.
 pub fn restore_feet(position: [f32; 2], map: &str, nav: &NavGrid) -> Vec2 {
     let data = crate::map::get(map);
     let size = Vec2::new(data.width, data.height);
@@ -98,12 +99,10 @@ pub fn restore_feet(position: [f32; 2], map: &str, nav: &NavGrid) -> Vec2 {
     };
     let mut feet = free(feet);
     for _ in 0..8 {
-        let Some(door) = data.exits.iter().map(|e| Vec2::new(e.x, e.y)).find(|d| d.distance(feet) <= crate::interact::DOOR_KEEP)
-        else {
+        let Some(exit) = data.exits.iter().find(|e| e.zone().inflate(DOOR_KEEP).contains(feet)) else {
             break;
         };
-        let away = (feet - door).normalize_or(size / 2.0 - feet).normalize_or_zero();
-        feet = free(door + away * (crate::interact::DOOR_KEEP + 8.0));
+        feet = free(Vec2::from_array(exit.back));
     }
     feet
 }
@@ -249,7 +248,7 @@ fn pointer(
     };
     // pass other doors by rather than stepping through them; if that leaves no way, walk anyway
     let doors = targets.doors_but(route.goal);
-    let mut points = walk(&nav.avoiding(&doors, crate::interact::DOOR_KEEP, feet));
+    let mut points = walk(&nav.avoiding(&doors, DOOR_KEEP, feet));
     if points.is_empty() {
         points = walk(&nav);
     }
@@ -312,6 +311,11 @@ fn walk(
 }
 
 #[allow(clippy::too_many_arguments)]
+/// You can't be seen until you have stepped off the bus.
+fn on_the_bus(story: Res<Story>, mut player: Single<&mut Visibility, With<Player>>) {
+    player.set_if_neq(if story.is("off") || story.is("up") { Visibility::Inherited } else { Visibility::Hidden });
+}
+
 fn animate(
     time: Res<Time>,
     asset_server: Res<AssetServer>,

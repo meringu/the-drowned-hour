@@ -40,7 +40,7 @@ pub const FACTS: &[Fact] = &[
     f("shape", "Seen", "Behind the wheel", "Somebody was hiding behind the mill wheel at 11:11."),
     f("splash", "Seen", "A splash", "At 11:22 somebody dropped something heavy into the reservoir from the top of the dam."),
     f("prints", "Seen", "Wet footprints", "They come into the police station by the back door, the one on Church Lane, and go out the same way."),
-    f("rib", "Seen", "The doctor's umbrella", "The umbrella in Dr Hale's hall is black, and one of its ribs is broken."),
+    f("rib", "Seen", "The doctor's umbrella", "The umbrella in Dr Hale's surgery is black, and one of its ribs is broken."),
     f("coat", "Seen", "The doctor's coat", "Dr Hale's coat was dripping on its hook at 11:35."),
     f("book", "Seen", "Pearl's book", "The Salt Road, by Pearl Hale's bed. After chapter two the pages are still joined. Nobody can have read them."),
     f("letter", "Seen", "The hospital's letter", "In Dr Hale's desk, from a Dr Marsh at the fever hospital: \"No serum before the 19th. I will send it the hour I have it.\" Today is the 19th."),

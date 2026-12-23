@@ -12,13 +12,20 @@ same size rules.
 - **Outlines.** People and anything you can tap have a 1 px `ink` outline. Terrain and buildings use the darkest colour of their own ramp.
 - No anti-aliasing, no noise.
 
+## Buildings and street things
+
+- Every building is drawn in code from one kit (`tools/art/buildings.py`): the same doors, windows, storeys, roofs and brick sizes.
+- **One view:** straight from the front, with the roof sloping back. Street things (`props.py`) are seen the same way.
+- **One place and time:** a small English town in the 1920s. A picture made for another setting is drawn again.
+
 ## Sizes
 
 | Thing | Size |
 |---|---|
 | Grid, ground tiles | 16 px |
 | People | 32×32 picture, about 26 px tall, feet on the bottom row, 8 directions |
-| Doors | Taller than the people who use them |
+| Doors | 16×30 px, on every building: taller than the people who use them |
+| Buildings | Ground floor 36 px, upper floor 28 px, roof 26 px |
 | Trees | About 32×48 |
 | Text | The game's own font (`tools/art/font.py`): capitals 7 px tall |
 
@@ -35,13 +42,15 @@ change a picture, change what draws it and run it again: an edit to a file in `a
 
 | Script | What it makes |
 |---|---|
+| `buildings.py`, `props.py`, on `draw.py` | Buildings, street things and furniture, drawn in code |
 | `build.py` | Raw PixelLab pictures snapped to the palette, trimmed, cleaned of drawn-in ground |
 | `walks.py` | Your walk and Wren's, one sheet each |
 | `font.py` | The font, drawn glyph by glyph |
 | `title.py` | The title's backdrop and logo, the page's icons |
 | `maps.py`, from `levels.py` | Every map: its ground, its JSON for the game, its sheet of dark, and an overview in `docs/maps` |
+| `world.py` | `docs/maps/world.png`: every outdoor map where it lies |
 | `scenes.py` | The full-screen pictures |
-| `qc.py` | The checks: pin holes, scale, lines cut off from their sprite, a map with something blocked or unreachable |
+| `qc.py` | The checks: pin holes, scale, pictures cut off at an edge, lines cut off from their sprite, pictures nothing uses |
 
 `art/shared` holds pictures the game has in common with Beyond the Wyrmwood. `art/pixellab` holds the raw pictures, with the
 request for each beside it (`spec.json`, `characters.json`). New ones come from [PixelLab](https://www.pixellab.ai) with `batch.py`
@@ -58,6 +67,13 @@ anything.
 - **Roads are routes**, lists of points. Every end is at the map's edge or an entrance.
 - **Room to walk.** Blocking things leave a gap you fit through, and everything can be reached from where you start.
 - **What the story says is there, is there**, and is drawn.
+- **One world.** `WORLD` says where each outdoor map lies. Roads, waters and hedges that leave one map come in at the facing side of the next, in
+  line. No two maps lie over each other, and a way that takes more minutes is longer.
+- **Everything stands where such a thing would.** Tables in `levels.py` say what is on a road, by a road, by water, or against a wall. A name in
+  none of them is a problem.
+- **Ways out are areas**, not points: the whole width of a road's end, a door's step, a room's gap. No ground you can walk on lies beyond one.
+- **Nothing on a back wall is hidden** by furniture in front of it.
+- **Every light comes from something drawn**: a lamp, a lit window, a lit thing.
 - **Things laid over others** (an open safe over a shut one) are "people" on the map that the story shows and hides.
 
 ## Sound

@@ -190,7 +190,7 @@ fn everything() -> Play {
     p.go("lane").go("surgery").look("desk").choose("Go through").until(15).go("stairs").talk("pearl");
     p.choose("Where's the doctor").choose("reading").choose("a watch").done().look("book");
     p.learned(&["letter", "out", "watch", "book"]);
-    p.go("stairs").until(35).look("umbrella_stand").look("coat").talk("doctor").choose("out tonight").choose("a book").choose("your wife").done();
+    p.go("stairs").until(35).look("umbrella_stand").look("coat").talk("doctor").choose("out tonight").choose("read to her").choose("your wife").done();
     p.learned(&["rib", "coat", "denies", "ending", "ill"]);
     p.drown();
     // the mill, from the yard and the office: robbed
@@ -337,6 +337,98 @@ fn hints_come_one_at_a_time() {
         p.s.think();
         assert_eq!(p.s.hinted(), n);
     }
+}
+
+/// Where the things lines point at can be seen. A line that says "this lever" or "that hook", or tells you somebody looks at the
+/// safe, is only said where there is one.
+const IN_SIGHT: &[(&str, &[&str])] = &[
+    ("safe", &["office", "yard"]), ("desk", &["office", "surgery", "police", "yard"]), ("stairs", &["inn", "surgery", "bedroom", "office"]),
+    ("pendulum", &["tower"]), ("ladder", &["tower", "square", "lane"]), ("telegraph", &["post"]), ("tray", &["post"]), ("mat", &["police"]),
+    ("cards", &["inn"]), ("card", &["inn"]), ("glass", &["inn"]), ("fire", &["inn"]), ("lever", &["gallery"]), ("bolt", &["foot", "gallery"]), ("wheel", &["yard", "top", "gallery"]),
+    ("rail", &["top"]), ("gauge", &["top"]), ("hook", &["cottage", "surgery"]), ("kettle", &["cottage"]),
+    ("bench", &["bank", "lane", "square"]), ("clock on the wall", &["surgery"]), ("inn's that one", &["square"]), ("lamps", &["square", "lane"]),
+    ("puddle", &["square", "lane", "surgery"]), ("puddles", &["square", "lane"]), ("lane", &["lane"]), ("one", &["square"]),
+];
+/// What "this" and "that" may stand before anywhere: not things in the room.
+const ANYWHERE: &[&str] = &[
+    "hour", "night", "time", "water", "metal", "watch", "book", "sort", "man", "name", "late", "is", "was", "she", "he", "you", "i", "to", "in", "for", "it", "with", "off",
+    "at", "down", "hasn't", "meant", "supposed", "changes", "holds", "stops", "when", "a", "comes", "over", "the", "word", "letter", "by", "doesn't", "side", "gone", "yet", "as",
+    "too", "you're", "isn't", "things", "are", "room", "i've", "wind",
+];
+
+/// Whoever says a line, wherever and whenever they can be made to say it, what it points at is there.
+#[test]
+fn lines_only_point_at_what_is_there() {
+    let all = inside(everything()).s;
+    let (mut wrong, mut heard) = (BTreeSet::new(), BTreeSet::new());
+    fn lines(steps: Vec<Step>, s: &Story, deep: usize, out: &mut Vec<(&'static str, String)>) {
+        for step in steps {
+            match step {
+                Step::Say(w, t) => out.push((w, t)),
+                Step::Choose(all) if deep > 0 => all.into_iter().for_each(|a| lines(a.then, s, deep - 1, out)),
+                Step::Then(f) if deep > 0 => lines(f(s), s, deep - 1, out),
+                Step::Menu(w) if deep > 0 => lines(s.menu(w), s, 1, out),
+                _ => {}
+            }
+        }
+    }
+    for crossed in [false, true] {
+        for flags in [&[][..], &["trust", "along"], &["trust", "key"], &["handle", "note_taken"], &["handle", "fitted", "open"], &["note_taken", "cellar"]] {
+            for now in START..BREAKS {
+                for map in crate::map::MAP_NAMES {
+                    let mut s = all.clone();
+                    (s.hour, s.now, s.map) = (5, now, map.to_string());
+                    s.flags = flags.iter().map(|f| f.to_string()).collect();
+                    if !crossed {
+                        s.ever.remove("crossed");
+                    }
+                    let mut said = vec![];
+                    let there: Vec<_> = s.cast(map).into_iter().filter(|w| !Story::overlay(w)).collect();
+                    for spot in &there {
+                        lines(s.talk(spot), &s, 3, &mut said);
+                    }
+                    for who in ["wren", "nell", "driver", "crake", "ivy", "dobbs", "tamblin", "sedge", "fenn", "doctor", "pearl"] {
+                        if there.iter().any(|t| t.split('_').next() == Some(who)) || who == "wren" && s.is("along") {
+                            for f in FACTS {
+                                lines(s.reply(who, f.id), &s, 1, &mut said);
+                            }
+                        }
+                    }
+                    for t in &crate::map::get(map).things {
+                        if s.tappable(&t.name) {
+                            lines(s.look(&t.name), &s, 0, &mut said);
+                        }
+                    }
+                    for (who, text) in said {
+                        if !heard.insert((map, who, text.clone())) {
+                            continue;
+                        }
+                        let plain = text.to_lowercase();
+                        let words: Vec<&str> = plain.split(|c: char| !c.is_alphanumeric() && c != '\'').filter(|w| !w.is_empty()).collect();
+                        let seen = |thing: &str| IN_SIGHT.iter().find(|(n, _)| *n == thing).map(|(_, maps)| maps.contains(map));
+                        let clauses: Vec<Vec<&str>> = plain.split(['.', ',', '?', '!', ':']).map(|c| c.split(|c: char| !c.is_alphanumeric() && c != '\'').filter(|w| !w.is_empty()).collect()).collect();
+                        for pair in clauses.iter().flat_map(|c| c.windows(2)).filter(|p| matches!(p[0], "this" | "that" | "these" | "those")) {
+                            if !ANYWHERE.contains(&pair[1]) && seen(pair[1]) != Some(true) {
+                                wrong.insert(format!("{map}, {who}: \"{} {}\" in: {text}", pair[0], pair[1]));
+                            }
+                        }
+                        // what is told, not said, is what you see
+                        for (thing, maps) in IN_SIGHT.iter().filter(|(n, _)| if n.contains(' ') { plain.contains(n) } else { who.is_empty() && words.contains(n) }) {
+                            if !maps.contains(map) && !["one", "lane"].contains(thing) {
+                                wrong.insert(format!("{map}, {who}: no {thing} here: {text}"));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    println!("{} lines by place", heard.len());
+    for (map, who, text) in heard.iter().filter(|(_, w, _)| !w.is_empty()) {
+        println!("{map} | {who}: {text}");
+    }
+    assert!(heard.len() > 300, "only {} lines by place", heard.len());
+    assert!(wrong.is_empty(), "{}", wrong.into_iter().collect::<Vec<_>>().join("\n"));
 }
 
 /// Lines fit the box in three lines, and answers fit their buttons.
