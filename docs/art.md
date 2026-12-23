@@ -62,4 +62,4 @@ anything.
 
 ## Sound
 
-`tools/sound/rain.py` makes the rain, a loop of 32 seconds. It is the only sound.
+`tools/sound/rain.py` makes the one sound, a loop of 32 seconds: rain, a clock ticking, and a few notes over them.

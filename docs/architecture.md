@@ -18,7 +18,7 @@ the player's browser.
 | `src/keys.rs` | The keys, and whether a finger, mouse or keyboard was used last |
 | `src/talk.rs`, `notebook.rs` | Talks and choices, and the notebook |
 | `src/screen.rs`, `ui.rs`, `font.rs`, `z.rs`, `rain.rs` | The virtual screen, the interface, the pixel font, what is in front of what, the rain |
-| `src/title.rs`, `credits.rs`, `music.rs` | The title, the end, the sound of the rain |
+| `src/title.rs`, `credits.rs`, `music.rs` | The title, the end, the sound |
 | `src/save.rs`, `preload.rs`, `build.rs` | The save, and loading everything up front |
 | `src/live.rs`, `src/debug.rs` | Tests |
 | `web/`, `index.html` | The page, its icons, and the worker that keeps it playable offline |
