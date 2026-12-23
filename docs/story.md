@@ -99,8 +99,8 @@ He leaves you alone until you first get the handle to the wheel, because he can 
 |---|---|
 | 11:00 | Leaves the surgery. |
 | 11:02 | Puts a note through the police station's back door: a stranger means to damage the dam. |
-| 11:04 | Crosses the square under an umbrella. |
-| 11:10 | At the mill, waiting in the yard for Crake to go. |
+| 11:05 | Crosses the square under an umbrella, keeping well behind anyone on the mill road. |
+| 11:11 | At the mill, waiting in the yard for Crake to go. |
 | 11:15 to 11:17 | Takes the handle from the safe. |
 | 11:22, 11:25 | Dam foot, then the top. Drops the handle in the reservoir. |
 | 11:28 to 11:36 | Down, and home along the bank walk. In by 11:38. |
@@ -152,7 +152,7 @@ A route that works, to the minute. There may be others.
 | 11:10 | Tell Crake his cellar is flooding. He runs. |
 | 11:11 to 11:13 | Open the safe before Hale does. |
 | 11:18, 11:21 | Dam foot, then the top. The wheel is ready. No signal comes from the gallery. |
-| 11:22 | Hale, finding the safe empty, has come to the gallery and is standing at the lever. |
+| 11:22 | Hale saw you at the safe from the yard. He has come to the gallery instead, and is standing at the lever. |
 | 11:24 | You are down there too. Show him he remembers, with three facts that prove it. Too few and he talks his way out. |
 | 11:28 | The choice. |
 | 11:33 | The latest the sluice opens on this route. Seven minutes to spare. |
