@@ -5,7 +5,7 @@
 A mystery for phones and desktop browsers. You get off the last bus to Lowmere at two minutes past eleven. At midnight the dam
 breaks and you drown, and it is eleven o'clock again. You keep nothing but what you have written in your notebook.
 
-Play it at https://meringu.github.io/the-drowned-hour/
+Play it at https://the-drowned-hour.henare.dev
 
 Pictures made with [PixelLab](https://www.pixellab.ai), built with [Bevy](https://bevy.org) on the engine of
 [Beyond the Wyrmwood](https://github.com/meringu/beyond-the-wyrmwood).
