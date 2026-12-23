@@ -1,0 +1,18 @@
+{
+ "style": "Simple low-resolution 16-bit RPG overworld character, 1920s rural England, small and chunky, about 26 px tall, few pixels, flat colours with one shade step.",
+ "size": 32,
+ "items": {
+  "inspector": "a dam inspector in a long tan belted raincoat and a brown trilby hat, plain face",
+  "wren": "a sixteen year old lamplighter in a yellow oilskin jacket, dark short hair, a flat cap, rolled trousers and boots",
+  "stranger": "a tall figure in a long black overcoat, face hidden in the shadow of a large open black umbrella held overhead",
+  "doctor": "a tall thin tired country doctor, grey hair, round spectacles, dark waistcoat, white shirt with rolled sleeves",
+  "crake": "a stout mill owner with a red face, ginger moustache, bowler hat, green tweed suit and a gold watch chain",
+  "fenn": "a weathered woman dam keeper about fifty, grey plait, dark blue oilskin coat, sou'wester hat, holding a lantern",
+  "ivy": "a neat young postmistress, black hair in a tight bun, navy blue uniform jacket with brass buttons, long skirt",
+  "dobbs": "a plump village police constable, dark blue uniform, tall custodian police helmet, big moustache",
+  "tamblin": "an old small clockmaker, bald with white side hair, brown leather apron, magnifying loupe on his forehead",
+  "nell": "a cheerful broad innkeeper woman, blonde curly hair, red blouse, white apron",
+  "sedge": "a very old woman wrapped in a purple shawl, white hair, headscarf, walking stick",
+  "driver": "a bus driver in a grey uniform coat and a grey peaked cap, big scarf"
+ }
+}

@@ -1,0 +1,27 @@
+[package]
+name = "drowned-hour"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# Only what the game uses: sprites, PNGs, states, the window. Bevy's "2d" set also brings
+# scenes, picking, Bevy's own text and font, animation, gamepads, the clipboard and post-processing, none used here
+# (the game draws its own pixel font), and each costs download size on the web.
+bevy = { version = "0.20", default-features = false, features = [
+    "std", "async_executor", "multi_threaded", "bevy_asset", "bevy_log", "bevy_state", "bevy_window", "bevy_winit",
+    "webgl2", "x11", "wayland", "bevy_render", "bevy_core_pipeline", "bevy_camera", "bevy_color", "bevy_image",
+    "bevy_mesh", "bevy_shader", "bevy_material", "bevy_sprite", "bevy_sprite_render", "png",
+] }
+bevy_kira_audio = { version = "0.27", default-features = false, features = ["wav"] }
+bevy_rapier2d = { version = "0.37", default-features = false, features = ["dim2"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }
+web-sys = { version = "0.3", features = ["Window", "Storage", "Location"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

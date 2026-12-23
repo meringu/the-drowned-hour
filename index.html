@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#14101a">
+    <title>The Drowned Hour</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <style>
+        html,
+        body {
+            height: 100%;
+            height: 100dvh;
+            margin: 0;
+            overflow: hidden;
+            background: #14101a;
+        }
+
+        canvas {
+            display: block;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* full screen: the Fullscreen API where the browser has it (Android, iPad, desktop);
+           iPhone Safari has no Fullscreen API, so there the button explains Add to Home Screen */
+        #fullscreen {
+            position: fixed;
+            top: max(8px, env(safe-area-inset-top));
+            right: max(8px, env(safe-area-inset-right));
+            z-index: 1;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border: 2px solid #f2ede4;
+            border-radius: 4px;
+            background: #14101aa6;
+            color: #f2ede4;
+            opacity: 0.45;
+            touch-action: manipulation;
+        }
+
+        #fullscreen svg {
+            display: block;
+            margin: auto;
+        }
+
+        /* back whenever the page isn't full screen (switching apps on a phone leaves full screen); the game keeps
+           the top-right corner free for it */
+        #fullscreen[hidden],
+        :fullscreen #fullscreen {
+            display: none;
+        }
+
+        @media (display-mode: fullscreen), (display-mode: standalone) {
+            #fullscreen {
+                display: none;
+            }
+        }
+
+        #home-screen {
+            max-width: 20rem;
+            border: 2px solid #f2ede4;
+            background: #14101a;
+            color: #f2ede4;
+            font: 1rem/1.4 system-ui, sans-serif;
+            padding: 1rem 1.25rem;
+        }
+    </style>
+    <link data-trunk rel="rust" data-wasm-opt="z" />
+    <link data-trunk rel="copy-dir" href="assets" />
+    <link data-trunk rel="copy-file" href="web/manifest.webmanifest" />
+    <link data-trunk rel="copy-file" href="web/sw.js" />
+    <link data-trunk rel="copy-file" href="web/icon-192.png" />
+    <link data-trunk rel="copy-file" href="web/icon-512.png" />
+</head>
+
+<body>
+    <button id="fullscreen" type="button" aria-label="Full screen" popovertarget="home-screen">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"
+            aria-hidden="true">
+            <path d="M1 7V1h6M13 1h6v6M19 13v6h-6M7 19H1v-6" />
+        </svg>
+    </button>
+    <div id="home-screen" popover>
+        To play full screen on an iPhone, tap Share, then <b>Add to Home Screen</b>, and open the game from there.
+        Your save comes with it.
+    </div>
+    <script>
+        // browsers keep audio suspended until the player interacts with the page
+        (() => {
+            const contexts = [];
+            window.AudioContext = new Proxy(window.AudioContext, {
+                construct(target, args) {
+                    const context = new target(...args);
+                    contexts.push(context);
+                    return context;
+                },
+            });
+            let played = false;
+            for (const type of ["pointerdown", "keydown"]) {
+                document.addEventListener(type, () => {
+                    played = true;
+                    if (!document.hidden) contexts.forEach((c) => c.resume());
+                });
+            }
+            // switching tab or app silences the game, and coming back resumes it
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden) contexts.forEach((c) => c.suspend());
+                else if (played) contexts.forEach((c) => c.resume());
+            });
+        })();
+        if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("sw.js");
+        }
+        // full screen, either way up: the game fits a phone held upright or sideways
+        (() => {
+            const button = document.getElementById("fullscreen");
+            if (document.fullscreenEnabled) {
+                button.removeAttribute("popovertarget");
+                button.addEventListener("click", async () => {
+                    await document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+                    // the keys go to the game again, not to this button
+                    document.querySelector("canvas")?.focus();
+                });
+            } else if (!/iPhone|iPod/.test(navigator.userAgent)) {
+                // no Fullscreen API and no Add to Home Screen advice to give
+                button.hidden = true;
+            }
+        })();
+    </script>
+</body>
+
+</html>
