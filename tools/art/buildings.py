@@ -1,5 +1,6 @@
 """Every building, drawn from one kit so that they belong to one town: a front wall facing you, the roof seen a little from above, and
 the same door, windows and storeys everywhere. A new building is a new list of parts, never a new size of door."""
+from PIL import Image
 from draw import box, canvas, px, save
 
 DOOR_W, DOOR_H = 16, 30  # a person is 26 px tall
@@ -276,3 +277,7 @@ def main():
         save(draw(), path)
     for k in range(5):
         save(wheel(k), f"town/wheel_{k}.png")
+    sheet = Image.new("RGBA", (wheel(0).width * 5, wheel(0).height))
+    for k in range(5):
+        sheet.alpha_composite(wheel(k), (k * wheel(0).width, 0))
+    save(sheet, "town/wheel.png")

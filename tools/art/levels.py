@@ -550,7 +550,7 @@ def square():
     s.put("pump", "town/pump.png", 356, 262)
     s.put("signpost", "town/signpost.png", 256, 260)
     s.put("water_butt", "town/water_butt.png", 650, 112)
-    s.put("handcart", "town/handcart.png", 530, 256)
+    s.put("handcart", "town/handcart.png", 531, 256)
     s.put("barrel", "barrel.png", 449, 158)
     s.put("crate", "crate.png", 148, 158)
     for x, b in ((572, 40), (572, 64), (672, 40), (672, 64)):

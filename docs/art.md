@@ -14,7 +14,10 @@ same size rules.
 
 ## Buildings and street things
 
-- Every building is drawn in code from one kit (`tools/art/buildings.py`): the same doors, windows, storeys, roofs and brick sizes.
+- Every building is laid out in code from one kit (`tools/art/buildings.py`): the same doors, windows, storeys and roofs. `props.py` lays out street
+  things and furniture.
+- **PixelLab then redraws each layout** (`redraw.py`) with real brick, tile, wood and shading, keeping its size, view and parts where they are. The layout
+  is a plan, not the picture: nothing goes on a map as flat as the code draws it.
 - **One view:** straight from the front, with the roof sloping back. Street things (`props.py`) are seen the same way.
 - **One place and time:** a small English town in the 1920s. A picture made for another setting is drawn again.
 
@@ -42,7 +45,8 @@ change a picture, change what draws it and run it again: an edit to a file in `a
 
 | Script | What it makes |
 |---|---|
-| `buildings.py`, `props.py`, on `draw.py` | Buildings, street things and furniture, drawn in code |
+| `buildings.py`, `props.py`, on `draw.py` | The layouts of buildings, street things and furniture |
+| `redraw.py` | Has PixelLab redraw the layouts into `art/pixellab/redrawn`. Run by hand, about 3 US cents a picture |
 | `build.py` | Raw PixelLab pictures snapped to the palette, trimmed, cleaned of drawn-in ground |
 | `walks.py` | Your walk and Wren's, one sheet each |
 | `font.py` | The font, drawn glyph by glyph |

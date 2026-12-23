@@ -138,7 +138,7 @@ def scale(tex):
     return found
 
 
-GAPS = ("key_hook", "bench", "stepladder", "ladder", "kegs", "lever", "night_table", "sickbed", "stove", "handcart", "pump", "winch",
+GAPS = ("key_hook", "bench", "stepladder", "ladder", "kegs", "lever", "night_table", "sickbed", "stove", "handcart", "pump", "winch", "bar", "inn_table", "police_desk",
         "stranger_")  # rungs, handles, rails and legs, with the ground showing between them
 OPEN = ("tiles", "ui", "scenes", "hedge", "reeds", "_walk", "race_gate", "clocks", "crack", "prints", "clockwork", "pendulum")  # drawings in pieces
 

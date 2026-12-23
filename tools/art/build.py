@@ -348,7 +348,34 @@ def pin_holes():
                 im.save(os.path.join(root, f))
 
 
-def main():
+def outlined(im):
+    """With its silhouette in ink: oak furniture stands out from an oak wall, and nothing is cut off at the edge of its picture."""
+    out, solid = im.copy(), lambda x, y: 0 <= x < im.width and 0 <= y < im.height and im.getpixel((x, y))[3]
+    for y in range(im.height):
+        for x in range(im.width):
+            if solid(x, y) and not all(solid(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                out.putpixel((x, y), px("ink"))
+    return out
+
+
+def redraw():
+    """PixelLab's pictures of what is laid out in code (redraw.py), in place of the layouts."""
+    folder = os.path.join(ART, "pixellab", "redrawn")
+    for name in json.load(open(os.path.join(folder, "spec.json")))["items"]:
+        im = outlined(drop_specks(recolour(Image.open(os.path.join(folder, name + ".png")))))
+        if name == "town/mill":  # white water where the wheel dips in
+            x0, x1 = buildings.MILL_WHEEL[0], buildings.MILL_WHEEL[0] + T("town/wheel_0.png").width
+            for x in range(x0 + 1, x1 - 1):
+                im.putpixel((x, im.height - 1), px("mist" if x % 3 else "ice"))
+        if name == "town/wheel":  # its frames side by side
+            for k in range(5):
+                save(im.crop((k * (im.width // 5), 0, (k + 1) * (im.width // 5), im.height)), f"town/wheel_{k}.png")
+            os.remove(os.path.join(OUT, "town", "wheel.png"))
+        else:
+            save(im, name + ".png")
+
+
+def main(redrawn=True):
     shutil.rmtree(OUT, ignore_errors=True)
     shared()
     for name in ("town", "rooms"):
@@ -364,6 +391,8 @@ def main():
     dam_wall()
     dam_steps()
     rib()
+    if redrawn:
+        redraw()
     pieces()
     pin_holes()
     clock_faces()
