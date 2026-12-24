@@ -1,0 +1,162 @@
+[
+ {
+  "x": 0,
+  "y": 0,
+  "corners": {
+   "NW": "upper",
+   "NE": "upper",
+   "SW": "lower",
+   "SE": "upper"
+  }
+ },
+ {
+  "x": 16,
+  "y": 0,
+  "corners": {
+   "NW": "upper",
+   "NE": "lower",
+   "SW": "upper",
+   "SE": "lower"
+  }
+ },
+ {
+  "x": 32,
+  "y": 0,
+  "corners": {
+   "NW": "lower",
+   "NE": "upper",
+   "SW": "lower",
+   "SE": "lower"
+  }
+ },
+ {
+  "x": 48,
+  "y": 0,
+  "corners": {
+   "NW": "upper",
+   "NE": "upper",
+   "SW": "lower",
+   "SE": "lower"
+  }
+ },
+ {
+  "x": 0,
+  "y": 16,
+  "corners": {
+   "NW": "lower",
+   "NE": "upper",
+   "SW": "upper",
+   "SE": "lower"
+  }
+ },
+ {
+  "x": 16,
+  "y": 16,
+  "corners": {
+   "NW": "upper",
+   "NE": "lower",
+   "SW": "lower",
+   "SE": "lower"
+  }
+ },
+ {
+  "x": 32,
+  "y": 16,
+  "corners": {
+   "NW": "lower",
+   "NE": "lower",
+   "SW": "lower",
+   "SE": "lower"
+  }
+ },
+ {
+  "x": 48,
+  "y": 16,
+  "corners": {
+   "NW": "lower",
+   "NE": "lower",
+   "SW": "lower",
+   "SE": "upper"
+  }
+ },
+ {
+  "x": 0,
+  "y": 32,
+  "corners": {
+   "NW": "upper",
+   "NE": "lower",
+   "SW": "upper",
+   "SE": "upper"
+  }
+ },
+ {
+  "x": 16,
+  "y": 32,
+  "corners": {
+   "NW": "lower",
+   "NE": "lower",
+   "SW": "upper",
+   "SE": "upper"
+  }
+ },
+ {
+  "x": 32,
+  "y": 32,
+  "corners": {
+   "NW": "lower",
+   "NE": "lower",
+   "SW": "upper",
+   "SE": "lower"
+  }
+ },
+ {
+  "x": 48,
+  "y": 32,
+  "corners": {
+   "NW": "lower",
+   "NE": "upper",
+   "SW": "lower",
+   "SE": "upper"
+  }
+ },
+ {
+  "x": 0,
+  "y": 48,
+  "corners": {
+   "NW": "upper",
+   "NE": "upper",
+   "SW": "upper",
+   "SE": "upper"
+  }
+ },
+ {
+  "x": 16,
+  "y": 48,
+  "corners": {
+   "NW": "upper",
+   "NE": "upper",
+   "SW": "upper",
+   "SE": "lower"
+  }
+ },
+ {
+  "x": 32,
+  "y": 48,
+  "corners": {
+   "NW": "upper",
+   "NE": "lower",
+   "SW": "lower",
+   "SE": "upper"
+  }
+ },
+ {
+  "x": 48,
+  "y": 48,
+  "corners": {
+   "NW": "lower",
+   "NE": "upper",
+   "SW": "upper",
+   "SE": "upper"
+  }
+ }
+]
