@@ -219,23 +219,21 @@ impl Story {
             }
             Step::Flash(p) => done.flash = Some(p),
             Step::Again => {
-                self.again();
-                let spawn = Vec2::from_array(crate::map::get("square").spawn);
-                done.goto = Some(("square".into(), spawn));
+                done.goto = Some(self.again());
                 done.flash = Some("");
                 done.then = self.morning();
             }
             Step::End(id) => {
                 self.ever.insert(format!("seen_{id}"));
-                self.again();
+                done.goto = Some(self.again());
                 done.ending = Some(id);
             }
         }
         done
     }
 
-    /// The hour starts over: only what you know is kept.
-    fn again(&mut self) {
+    /// The hour starts over: only what you know is kept. Gives where you are now, map and feet, to be put there.
+    fn again(&mut self) -> (String, Vec2) {
         // whoever else remembers has seen the sluice opened, and will see to it that it isn't again
         if self.knows("opened") {
             self.ever.insert("crossed".into());
@@ -246,6 +244,7 @@ impl Story {
         self.map = "square".into();
         let spawn = crate::map::get("square").spawn;
         self.position = [spawn[0], spawn[1] + crate::player::FEET_ABOVE];
+        (self.map.clone(), Vec2::from_array(spawn))
     }
 
     /// Whether you are being worked against in this hour.

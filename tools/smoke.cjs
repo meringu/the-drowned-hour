@@ -136,7 +136,14 @@ async function look(browser, m, port) {
     }
     if (s.mode === "Talk" && !m.shots) await both(`${m.name}-then`);
     for (const [i, k] of (m.keys || []).entries()) { await key(k); await sleep(200); await both(`${m.name}-key${i}`); }
-    if (s.mode === "Credits") { await key("Space"); await sleep(600); await both(`${m.name}-over`); }
+    if (s.mode === "Credits") { await key("Space"); await sleep(600); await both(`${m.name}-over`);
+      for (let i = 0; i < 20 && (await state()).mode === "Credits"; i++) await key("Space");
+      await until("the title again", (s) => s.mode === "Title");
+      for (let i = 0; i < 20 && (await state()).mode === "Title"; i++) await key("Enter");  // Continue
+      s = await until("the bus after the end", (s) => s.mode === "Talk");
+      if (s.map !== "square") throw new Error(`${m.name}: Continue starts in ${s.map}`);
+      await sleep(600); await both(`${m.name}-continue`);
+    }
   }
   if (errors.length) throw new Error(`${m.name}: ${errors.join("; ")}`);
   console.log(`${m.name}: ${((Date.now() - t) / 1000).toFixed(0)} s`);

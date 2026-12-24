@@ -32,7 +32,7 @@ fights, no levels and no items to manage.
 Four pages: The hour, The dam, Seen, Heard. A gold dot marks what hasn't been read yet.
 
 **Think** shows the question you are at, and three hints for it, each plainer than the last. A hint is only shown when asked for.
-The third says what to do.
+The third says what to do. The game tells you about it as the third hour starts.
 
 Every step has at least two clues that lead to it, so missing one never stops you.
 

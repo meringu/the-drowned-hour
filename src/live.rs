@@ -725,9 +725,20 @@ fn play(size: Vec2, keys: bool, acts: &Acts, ending: &str) {
         live.step(5);
         live.go_on(p);
     }
-    live.start("Continue").unwrap();
-    live.settle().unwrap();
-    assert_eq!(live.mode(), Mode::Explore);
+    let kept = crate::save::read(0).unwrap().story;
+    let stop = Vec2::from_array(crate::map::get("square").spawn);
+    assert!(kept.map == "square" && (Vec2::from_array(kept.position) + FEET).distance(stop) < 24.0, "after {ending} the save is at {:?} in {}", kept.position, kept.map);
+    // off the bus in the square, whether the page stayed open or was opened again
+    for again in [false, true] {
+        if again {
+            live = Live::open(size, keys);
+        }
+        live.start("Continue").unwrap();
+        live.settle().unwrap();
+        assert_eq!(live.mode(), Mode::Explore);
+        assert_eq!((live.app.world().resource::<CurrentMap>().name.as_str(), live.story().map.as_str()), ("square", "square"), "after {ending}, opened again: {again}");
+        assert!(live.feet().distance(stop) < 24.0, "after {ending}, opened again: {again}: at {}, not {stop}", live.feet());
+    }
     println!("{ending} at {size}: {} taps, {:.0} s", live.taps, live.frames as f32 * FRAME);
 }
 

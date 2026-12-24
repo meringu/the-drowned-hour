@@ -114,7 +114,8 @@ fn setup(
     current: Res<CurrentMap>,
     nav: Res<NavGrid>,
 ) {
-    let feet = restore_feet(story.position, &current.name, &nav);
+    // still on the bus: it only ever stops in one place
+    let feet = if story.is("up") { restore_feet(story.position, &current.name, &nav) } else { Vec2::from_array(crate::map::get(&current.name).spawn) };
     commands
         .spawn((
             Player,

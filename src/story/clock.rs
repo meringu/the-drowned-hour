@@ -323,6 +323,7 @@ impl Story {
             2 => vec![
                 line("The bus. The rain. You wind the watch."),
                 line("The clock only moves when you do something, or when you wait. Everything you find out goes in the notebook, and stays there."),
+                line("If you're stuck, turn to Think in the notebook. It gives hints, one at a time, and the third says what to do."),
             ],
             _ => vec![line("The bus. The rain. You wind the watch.")],
         };
