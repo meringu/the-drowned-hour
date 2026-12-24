@@ -191,6 +191,7 @@ After any ending you can go back to eleven o'clock with your notebook.
 - The same moment gets the same words, every hour. If a line differs, something caused it.
 - Hale never lies about a thing you can't check.
 - Wren reacts once. She is meeting you for the first time, however well you know her.
+- Nobody offers or asks for something you can't do. Players take it for a hint.
 - Whatever a line names exists, and is where the line says at that minute.
 - Pearl's death is told, not shown.
 
